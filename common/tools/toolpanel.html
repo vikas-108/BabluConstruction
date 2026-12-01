@@ -280,25 +280,6 @@
          <h3>Invoice</h3>
         <p>Any one can use.</p>
     </a>
-    <a class="tp-card tp-active" href="../../screen/aiprofile.html">
-      <div class="tp-card-top"> 
-        <div class="tp-icon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="24" height="24">
-  <!-- Technician Hard Hat / Helmet -->
-  <path d="M6 11a6 6 0 0 1 12 0v1H6v-1z" />
-  <!-- Torso & Shoulders Layout -->
-  <path d="M4 21v-2a4 4 0 0 1 4-4h3" />
-  <!-- Technical Wrench / Spanner tool integration -->
-  <path d="M19 14l-3 3M17 12a2 2 0 1 0 3 3l2-2-2-2-3 1z" />
-  <!-- Solid Accent Processing Hub (Signature center element) -->
-  <circle cx="12" cy="11.5" r="1.2" fill="currentColor" stroke="none" />
-</svg>
-        </div>
-        <span class="tp-tag tp-open">Open</span>
-      </div>
-         <h3>W.P.</h3>
-        <p>Find according to your works</p>
-    </a>
          <a class="tp-card tp-active" href="../../screen/activity/scnner.html">
       <div class="tp-card-top"> 
         <div class="tp-icon">
@@ -329,7 +310,7 @@
       <svg class="tp-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
     </div>
     <div class="tp-grid">
-      <a class="tp-card tp-active" href="../../screen/live.html">
+        <a class="tp-card tp-active" href="../../screen/live.html">
   <div class="tp-card-top"> 
     <div class="tp-icon">
       <!-- Clean Live Broadcast & Signal SVG -->
@@ -346,7 +327,7 @@
     <!-- Blinking Live Status Badge -->
     <span class="tp-tag tp-open" style="background-color: #ef4444; color: white;">Live</span>
   </div>
-  <h3>Sajiv Tracking</h3>
+  <h3> Tracking</h3>
   <p>Real-time broadast, monitor updates, and share active streaming paths publicly or privately.</p>
 </a>
 
@@ -982,7 +963,102 @@
   <div class="no-results" id="noResults">No tools match that search — try a different word.</div>
 
 </div>
-<script src="../../dist/data/auth-session.min.js"></script>
+<!-- =========================================
+     TERMS & CONDITIONS MODAL
+========================================= -->
+<div id="termsModal" class="terms-modal" hidden>
+  <div class="terms-overlay" id="termsOverlay"></div>
+
+  <div
+    class="terms-box"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="termsTitle"
+  >
+    <div class="terms-header">
+      <div>
+        <h2 id="termsTitle">Welcome to Patform</h2>
+        <p>accept our terms before continuing.</p>
+      </div>
+
+      <!-- CLOSE BUTTON -->
+      <button
+        type="button"
+        id="termsCloseBtn"
+        class="terms-close-btn"
+        aria-label="Close terms"
+        title="Close"
+      >
+        &times;
+      </button>
+    </div>
+
+    <div class="terms-body">
+      <p class="terms-text">
+        Please read the following before using services.
+      </p>
+
+      <div class="terms-links">
+        <a
+          href="/terms.html"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Terms &amp; Conditions
+        </a>
+
+        <a
+          href="/privacy.html"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Privacy Policy
+        </a>
+      </div>
+
+      <label
+        class="terms-check-row"
+        for="termsCheckbox"
+      >
+        <input
+          type="checkbox"
+          id="termsCheckbox"
+        />
+
+        <span class="custom-check"></span>
+
+        <span class="terms-check-text">
+          I have read and agree to the
+          <a
+            href="/terms.html"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Terms &amp; Conditions
+          </a>
+          and
+          <a
+            href="/privacy.html"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Privacy Policy
+          </a>.
+        </span>
+      </label>
+
+      <p
+        id="termsError"
+        class="terms-error"
+        hidden
+      >
+        Please check the box to continue.
+      </p>
+    </div>
+  </div>
+</div>
+<script src="../../dist/data/checkbocuser.min.js"></script>
+    <script src="../../dist/data/auth-session.min.js"></script>
 <script src="../../dist/js/toolpanel.min.js">
 </script>
 </body>
