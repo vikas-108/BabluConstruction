@@ -1,10 +1,9 @@
-  
 :root{
   --bg:#F6F7FB; --panel:#FFFFFF; --ink:#14161F; --muted:#6B7280; --muted-2:#9CA3AF;
   --line:#E7E9F0; --accent:#4F46E5; --accent-dark:#4338CA; --accent-soft:#EEF0FF;
   --shadow-sm:0 1px 2px rgba(20,22,31,0.05), 0 1px 1px rgba(20,22,31,0.03);
   --shadow-md:0 8px 24px rgba(20,22,31,0.08); --radius:14px;
-  --font-display:'Plus Jakarta Sans', sans-serif; --font-body:'Inter', sans-serif; --font-mono:'IBM Plex Mono', monospace;
+  --font-display:-apple-system, 'Segoe UI', Roboto, sans-serif; --font-body:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; --font-mono:'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 }
 *{box-sizing:border-box;}
 body{margin:0;padding:0;}
@@ -57,10 +56,18 @@ input,select{font-family:inherit;}
 .preview-stage{position:sticky; top:80px; display:flex; flex-direction:column; align-items:center;}
 .hint{font-size:11.5px; color:var(--muted); text-align:center; margin-top:12px; max-width:320px; line-height:1.6;}
 
-/* ---------- the card itself (also what gets exported as PNG) ---------- */
+/* ---------- flip mechanism ---------- */
+.card-flip-wrap{ width:336px; height:192px; perspective:1200px; }
+.card-flip-inner{
+  position:relative; width:100%; height:100%; cursor:pointer;
+  transition:transform 0.6s; transform-style:preserve-3d;
+}
+.card-flip-wrap.flipped .card-flip-inner{ transform:rotateY(180deg); }
+
+/* ---------- the card front (also what gets exported as PNG when facing up) ---------- */
 #biz-card{
-  width:336px; height:192px; border-radius:16px; position:relative; overflow:hidden;
-  box-shadow:0 14px 34px rgba(20,22,31,0.18);
+  width:100%; height:100%; border-radius:16px; position:absolute; inset:0; overflow:hidden;
+  backface-visibility:hidden; box-shadow:0 14px 34px rgba(20,22,31,0.18);
   background-size:cover; background-position:center; font-family:var(--font-body); color:#fff;
   --bc-accent:#4F46E5; --bc-accent-dark:#4338CA; --bc-accent-soft:#EEF0FF; --bc-dark:#1A1A2E;
 }
@@ -76,6 +83,21 @@ input,select{font-family:inherit;}
 .bc-code{width:56px; height:56px; background:#fff; border-radius:8px; display:flex; align-items:center; justify-content:center; padding:4px; flex-shrink:0;}
 .bc-code img, .bc-code svg{max-width:100%; max-height:100%;}
 .bc-code.barcode-mode{width:96px; height:44px; padding:4px 6px;}
+
+/* ---------- the card back — shows both codes together after a tap-to-flip ---------- */
+#biz-card-back{
+  width:100%; height:100%; position:absolute; inset:0; border-radius:16px; overflow:hidden;
+  backface-visibility:hidden; transform:rotateY(180deg);
+  background:#fff; box-shadow:0 14px 34px rgba(20,22,31,0.18);
+  display:flex; align-items:center; justify-content:center; color:var(--ink);
+}
+.bc-back-inner{ text-align:center; padding:14px; }
+.bc-back-label{ font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:10px; }
+.bc-back-codes{ display:flex; gap:20px; align-items:flex-start; justify-content:center; }
+.bc-back-code-item{ display:flex; flex-direction:column; align-items:center; gap:6px; }
+.bc-back-code-item > div, .bc-back-code-item > svg{ width:64px; height:64px; }
+.bc-back-code-item svg{ width:90px; height:40px; }
+.bc-back-code-item span{ font-size:10px; color:var(--muted); font-weight:600; }
 
 /* =========================================================
    FORMATS — 10 card layouts. Each draws its color from the

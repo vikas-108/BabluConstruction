@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your orders &middot; Site Supply</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../cascfiles/sho.css">
+</head>
+<body>
+<div id="header"></div>
+<div class="wrap">
+  <h2 style="font-size:22px;margin:0 0 14px;">Your orders</h2>
+  <div id="order-rows"></div>
+</div>
+<div id="bottomnav"></div>
+
+<script src="../jasfies/,,.js"></script>
+<script>
+ensureSeed();
+renderHeader('buyer');
+renderBottomNav('orders');
+
+const orders = getOrders();
+const products = getProducts();
+
+if(orders.length===0){
+  qs('order-rows').innerHTML = `<p class="muted" style="font-size:14px;max-width:360px;">Materials you order will show up here as tickets, from placed to delivered.</p>`;
+}else{
+  qs('order-rows').innerHTML = orders.map(o=>{
+    const total = o.items.reduce((s,it)=>{ const p=products.find(x=>x.id===it.productId); return s + (p ? it.qty*p.price : 0); }, 0);
+    return `
+    <div class="ticket" style="cursor:pointer;" onclick="location.href='../shoop/prodetail.html?id=${o.id}&role=buyer'">
+      <div class="ticket-top">
+        <div>
+          <div class="ticket-id">Ticket ${esc(o.id)}</div>
+          <div class="ticket-meta">${esc(supplierNameFrom(o.supplierId))} &middot; placed ${esc(o.placedOn)}</div>
+        </div>
+        <span class="badge" style="border-color:${statusColorVar(o.status)};color:${statusColorVar(o.status)};">${esc(o.status)}</span>
+      </div>
+      <div class="ticket-total" style="border-top:1px solid var(--line);padding-top:10px;"><span>Total</span><span>${inr(total)}</span></div>
+    </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

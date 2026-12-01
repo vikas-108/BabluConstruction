@@ -1,7 +1,7 @@
 window.LOGIN_KEY = "cb_login_user";
 const USERS_KEY = "cb_users";
 const LOGIN_API = "https://api.buildskil.com/api/auth/";
-//const LOGIN_API = "http://localhost:5000/api/auth/";
+
 // change if needed
 const COUNTRY_PHONE_RULES = {
   IN: {
@@ -127,9 +127,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   logoutBtn?.addEventListener("click", async (e) => {
     e.stopPropagation();
-
+  /*
+         * Clear browser session immediately.
+         */
+        //clearBuildSkilAuth();
     try {
-      await fetch("http://localhost:5000/api/auth/logout", {
+      await fetch("https://api.buildskil.com/api/auth/logout", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${localStorage.getItem("cb_token")}`,

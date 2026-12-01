@@ -46,7 +46,9 @@ const jsFolders = [
 const dataFolders = [
     "data"
 ];
-
+const pdfFolders = [
+   "showorde/jasfies"
+];
 
 /*
 |--------------------------------------------------------------------------
@@ -55,10 +57,11 @@ const dataFolders = [
 */
 
 const cssFolders = [
-    "css"
+    "css",
 ];
-
-
+const cascFolder = [
+    "showorde/cascfiles"
+];
 /*
 |--------------------------------------------------------------------------
 | Build single JavaScript file
@@ -263,6 +266,40 @@ async function buildDataFolders() {
         }
     }
 }
+
+async function buildpdfFolders() {
+
+    for (const folder of pdfFolders) {
+
+        const inputDir = path.join(ROOT, folder);
+
+        if (!fs.existsSync(inputDir)) {
+            console.log(`⚠️ Data folder not found: ${folder}`);
+            continue;
+        }
+
+        const outputDir = path.join(DIST, folder);
+
+        ensureDir(outputDir);
+
+        const files = getFiles(inputDir, ".js");
+
+        for (const file of files) {
+
+            const input = path.join(
+                inputDir,
+                file
+            );
+
+            const output = path.join(
+                outputDir,
+                file.replace(/\.js$/, ".min.js")
+            );
+
+            await buildData(input, output);
+        }
+    }
+}
 /*
 |--------------------------------------------------------------------------
 | Build CSS folders
@@ -322,7 +359,58 @@ async function buildCSSFolders() {
     }
 }
 
+async function buildcascFolder() {
 
+    for (const folder of cascFolder) {
+
+        const inputDir = path.join(
+            ROOT,
+            folder
+        );
+
+        if (!fs.existsSync(inputDir)) {
+
+            console.log(
+                `⚠️ cascFolder folder not found: ${folder}`
+            );
+
+            continue;
+        }
+
+        const outputDir = path.join(
+            DIST,
+            folder
+        );
+
+        ensureDir(outputDir);
+
+        const files = getFiles(
+            inputDir,
+            ".css"
+        );
+
+        for (const file of files) {
+
+            const input = path.join(
+                inputDir,
+                file
+            );
+
+            const output = path.join(
+                outputDir,
+                file.replace(
+                    /\.css$/,
+                    ".min.css"
+                )
+            );
+
+            await buildCSS(
+                input,
+                output
+            );
+        }
+    }
+}
 /*
 |--------------------------------------------------------------------------
 | Build everything
@@ -344,8 +432,9 @@ async function buildAll() {
      await buildJSFolders();
 
      await buildDataFolders();
-
+     await buildpdfFolders();
      await buildCSSFolders();
+     await buildcascFolder();
 
     console.log("");
     console.log("================================");
@@ -518,6 +607,39 @@ async function watchAll() {
        }
     }
 
+for (const folder of pdfFolders) {
+
+         const inputDir = path.join(ROOT, folder);
+
+        if (!fs.existsSync(inputDir)) {
+          continue;
+        }
+
+        const outputDir = path.join(DIST, folder);
+
+        ensureDir(outputDir);
+
+         const files = getFiles(inputDir, ".js");
+
+        for (const file of files) {
+
+            const input = path.join(
+               inputDir,
+               file
+             );
+
+              const output = path.join(
+                 outputDir,
+                 file.replace(/\.js$/, ".min.js")
+                );
+
+             await watchFile(
+              input,
+               output,
+               "jasfies"
+            );
+       }
+    }
     // CSS
 
     for (const folder of cssFolders) {
@@ -565,7 +687,51 @@ async function watchAll() {
             );
         }
     }
+  for (const folder of cascFolder) {
 
+        const inputDir = path.join(
+            ROOT,
+            folder
+        );
+
+        if (!fs.existsSync(inputDir)) {
+            continue;
+        }
+
+        const outputDir = path.join(
+            DIST,
+            folder
+        );
+
+        ensureDir(outputDir);
+
+        const files = getFiles(
+            inputDir,
+            ".css"
+        );
+
+        for (const file of files) {
+
+            const input = path.join(
+                inputDir,
+                file
+            );
+
+            const output = path.join(
+                outputDir,
+                file.replace(
+                    /\.css$/,
+                    ".min.css"
+                )
+            );
+
+            await watchFile(
+                input,
+                output,
+                "cascfiles"
+            );
+        }
+    }
     console.log("");
     console.log("🔥 Watching JS + DATA + CSS");
     console.log("🔥 Save a file → automatically rebuilt");

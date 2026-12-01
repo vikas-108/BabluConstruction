@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order list &middot; Site Supply</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../cascfiles/sho.css">
+</head>
+<body>
+<div id="header"></div>
+<div class="wrap">
+  <div class="eyebrow">DELIVERY DOCKET</div>
+  <h2 style="font-size:22px;margin:6px 0 16px;">Order list</h2>
+  <div id="cart-body"></div>
+</div>
+<div id="bottomnav"></div>
+
+<script src="../jasfies/,,.js"></script>
+<script>
+ensureSeed();
+renderHeader('buyer');
+renderBottomNav('shop');
+
+function onNameInput(v){ const p=getProfile(); p.name=v; setProfile(p); }
+function selectAddress(id){ const p=getProfile(); p.selectedAddressId=id; setProfile(p); render(); }
+
+function addressListHtml(profile){
+  return (profile.addresses||[]).map(a=>`
+    <label class="addr-card ${profile.selectedAddressId===a.id?'selected':''}">
+      <input type="radio" name="address" ${profile.selectedAddressId===a.id?'checked':''} onchange="selectAddress('${a.id}')">
+      <div style="flex:1;min-width:0;">
+        <div class="addr-title">${esc(a.label || 'Address')} ${profile.selectedAddressId===a.id?'<span class="addr-default">DEFAULT</span>':''}</div>
+        <div class="addr-line">${formatAddress(a)}</div>
+        ${a.coords ? `<div class="addr-gps">GPS pinned</div>` : ''}
+      </div>
+    </label>`).join('');
+}
+
+function changeLineQty(pid, delta){
+  const cart = getCart();
+  cart[pid] = Math.max(0, (cart[pid]||0)+delta);
+  setCart(cart);
+  render();
+}
+
+function render(){
+  const lines = cartLines();
+  const total = cartTotal();
+  const profile = getProfile();
+  const selected = (profile.addresses||[]).find(a=>a.id===profile.selectedAddressId);
+  let body;
+  if(lines.length===0){
+    body = `<p class="muted" style="font-size:14px;">No materials added yet. <a href="../shoop/dash.html">Browse the catalog</a>.</p>`;
+  }else{
+    const canPlace = lines.length>0 && profile.name && profile.name.trim() && selected;
+    body = `
+      ${lines.map(l=>`
+        <div class="cart-line">
+          <div style="min-width:0;">
+            <div class="cart-line-name">${esc(l.product.name)}</div>
+            <div class="cart-line-sub">${l.qty} &times; ${inr(l.product.price)} / ${esc(l.product.unit)}</div>
+          </div>
+          <div class="stepper">
+            <button onclick="changeLineQty('${l.product.id}', -1)">\u2212</button><span>${l.qty}</span><button onclick="changeLineQty('${l.product.id}', 1)">+</button>
+          </div>
+        </div>`).join('')}
+      <div class="cart-total"><span>Total</span><span>${inr(total)}</span></div>
+      <label class="label">Your name / firm</label>
+      <input class="field" value="${esc(profile.name)}" oninput="onNameInput(this.value)" placeholder="e.g. Ramesh Contractors">
+      <div style="margin-top:16px;margin-bottom:8px;"><span class="label" style="margin-bottom:8px;display:block;">Delivery address</span></div>
+      ${(profile.addresses||[]).length===0
+        ? `<a class="btn" style="display:flex;align-items:center;gap:6px;background:none;border:1.5px dashed var(--line);color:var(--text-dim);padding:10px 12px;font-size:12.5px;width:100%;margin-bottom:10px;text-decoration:none;justify-content:center;" href="../shoop/acc.html">+ No saved address &mdash; add one in Account</a>`
+        : `${addressListHtml(profile)}<a class="btn-ghost-link" style="color:var(--steel);display:inline-block;margin-bottom:6px;text-decoration:none;" href="../shoop/acc.html">Manage addresses in Account</a>`}
+      <div id="cart-error" class="err"></div>
+      <button class="btn add-order-btn" style="width:100%;margin-top:10px;background:${canPlace?'var(--brick)':'var(--line)'};color:${canPlace?'var(--on-accent)':'var(--text-dim)'};" onclick="placeOrder()">Place order &#8594;</button>
+    `;
+  }
+  qs('cart-body').innerHTML = body;
+}
+
+function placeOrder(){
+  const lines = cartLines();
+  const profile = getProfile();
+  const selected = (profile.addresses||[]).find(a=>a.id===profile.selectedAddressId);
+  if(lines.length===0 || !profile.name || !profile.name.trim() || !selected){
+    qs('cart-error').textContent = 'Add your name and choose a delivery address to place the order.';
+    return;
+  }
+  const site = formatAddress(selected);
+  const bySupplier = {};
+  lines.forEach(l=>{
+    const sid = l.product.supplierId;
+    if(!bySupplier[sid]) bySupplier[sid]=[];
+    bySupplier[sid].push({productId:l.product.id, qty:l.qty});
+  });
+  const orders = getOrders();
+  Object.entries(bySupplier).forEach(([sid, items])=>{
+    orders.unshift({id: nextOrderId(), supplierId:sid, buyer:profile.name, site, items, status:'Pending', placedOn:'today'});
+  });
+  setOrders(orders);
+  const products = getProducts();
+  lines.forEach(l=>{
+    const prod = products.find(p=>p.id===l.product.id);
+    if(prod) prod.stock = Math.max(0, prod.stock - l.qty);
+  });
+  setProducts(products);
+  setCart({});
+  location.href = '../shoop/orderlist.html';
+}
+
+render();
+</script>
+</body>
+</html>

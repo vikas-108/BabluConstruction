@@ -2,7 +2,7 @@ let workers = [];
 //let workers = JSON.parse(localStorage.getItem("billingWorkers")) || [];
 let currentWorker = null;
 const pageLoader = document.getElementById("pageLoader");
-//const API_BASE = "http://localhost:5000/api/billing";
+
 const API_BASE = "https://api.buildskil.com/api/billing";
 function authHeaders(isFormData = false) {
     const headers = {

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Order details &middot; Site Supply</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../cascfiles/sho.css">
+</head>
+<body>
+<div class="fullscreen">
+  <div class="fs-top">
+    <button class="icon-btn" onclick="goBack()" aria-label="Back">&#8592;</button>
+    <span class="fs-title">Order details</span>
+  </div>
+  <div class="fs-body" id="fs-body" style="padding-bottom:40px;"></div>
+</div>
+
+<script src="../jasfies/,,.js"></script>
+<script>
+ensureSeed();
+const id = getQueryParam('id');
+const role = getQueryParam('role') || 'buyer';
+
+function goBack(){ location.href = role==='supplier' ? '../htmfiles/supp.html' : '../shoop/orderlist.html'; }
+
+function render(){
+  const o = getOrders().find(x=>x.id===id);
+  if(!o){ qs('fs-body').innerHTML = '<p>Order not found.</p>'; return; }
+  const products = getProducts();
+  const lines = o.items.map(it=>({...it, product: products.find(p=>p.id===it.productId)})).filter(l=>l.product);
+  const total = lines.reduce((s,l)=>s+l.qty*l.product.price,0);
+  const nextIdx = STATUS_FLOW.indexOf(o.status)+1;
+  const next = STATUS_FLOW[nextIdx];
+
+  qs('fs-body').innerHTML = `
+    <div class="ticket-top" style="margin-bottom:14px;">
+      <div>
+        <div class="ticket-id" style="font-size:20px;">Ticket ${esc(o.id)}</div>
+        <div class="ticket-meta">${role==='supplier' ? esc(o.buyer) : esc(supplierNameFrom(o.supplierId))} &middot; placed ${esc(o.placedOn)}</div>
+        <div class="ticket-site">${esc(o.site)}</div>
+      </div>
+      <span class="badge" style="border-color:${statusColorVar(o.status)};color:${statusColorVar(o.status)};">${esc(o.status)}</span>
+    </div>
+    <div class="ticket-lines">
+      ${lines.map(l=>`<div class="ticket-line"><span>${l.qty} &times; ${esc(l.product.name)}</span><span>${inr(l.qty*l.product.price)}</span></div>`).join('')}
+      <div class="ticket-total"><span>Total</span><span>${inr(total)}</span></div>
+    </div>
+    ${(role==='supplier' && next) ? `<button class="advance-btn" onclick="advance('${next}')">Mark as ${next} &#8594;</button>` : ''}
+  `;
+}
+
+function advance(next){
+  const orders = getOrders();
+  const o = orders.find(x=>x.id===id);
+  if(o) o.status = next;
+  setOrders(orders);
+  render();
+}
+
+render();
+</script>
+</body>
+</html>

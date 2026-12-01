@@ -1,7 +1,11 @@
+let activeRequests = 0;
 (function(){
-  const API_BASE = 'https://api.buildskil.com/api';
+const API_BASE = 'https://api.buildskil.com/api';
   async function apiFetch(path, options = {}) {
-
+    // Adjust 'token' to whatever localStorage key your login flow actually uses.
+    // Not sending credentials:'include' — this backend uses a Bearer token, not
+    // cookie sessions, and including it can trip CORS if the server doesn't
+    // explicitly allow credentials from this origin.
     const token = localStorage.getItem('cb_token');
     const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
     if (token) headers['Authorization'] = 'Bearer ' + token;
@@ -724,4 +728,22 @@ async function refreshRentals() {
   window.addEventListener('popstate', (e)=> applyState(e.state));
  
   refreshRentals();
+
 })();
+
+const originalFetch = window.fetch;
+
+
+window.fetch = async (...args) => {
+    if (activeRequests++ === 0) {
+        showLoader();
+    }
+
+    try {
+        return await originalFetch(...args);
+    } finally {
+        if (--activeRequests === 0) {
+            hideLoader();
+        }
+    }
+};

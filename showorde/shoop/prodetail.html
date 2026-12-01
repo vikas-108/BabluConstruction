@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Material details &middot; Site Supply</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../cascfiles/sho.css">
+</head>
+<body>
+<div class="fullscreen">
+  <div class="fs-top">
+    <button class="icon-btn" onclick="location.href='../shoop/dash.html'" aria-label="Back">&#8592;</button>
+    <span class="fs-title">Material details</span>
+  </div>
+  <div class="fs-body" id="fs-body"></div>
+  <div class="fs-bar">
+    <div class="fs-bar-inner" id="fs-bar-inner"></div>
+  </div>
+</div>
+
+<script src="../jasfies/,,.js"></script>
+<script>
+ensureSeed();
+const pid = getQueryParam('id');
+let activeImg = 0;
+
+function render(){
+  const p = getProducts().find(x=>x.id===pid);
+  if(!p){ qs('fs-body').innerHTML = '<p>Material not found.</p>'; qs('fs-bar-inner').innerHTML=''; return; }
+  const images = p.images || [];
+  const cart = getCart();
+  const qty = cart[p.id] || 0;
+
+  const mainPhoto = images.length>0
+    ? `<img src="${images[activeImg]||images[0]}" alt="${esc(p.name)}">`
+    : `<div style="text-align:center;"><div style="font-family:'Oswald',sans-serif;font-size:30px;">${categoryGlyph(p.category)}</div><div style="font-size:12px;margin-top:6px;">No photos added by the supplier yet</div></div>`;
+  const thumbs = images.length>1 ? `<div class="thumbs">${images.map((src,i)=>`<button class="thumb-btn ${i===activeImg?'active':''}" onclick="setActiveImg(${i})"><img src="${src}" alt=""></button>`).join('')}</div>` : '';
+
+  qs('fs-body').innerHTML = `
+    <div class="fs-photo">${mainPhoto}</div>
+    ${thumbs}
+    <span class="cat-tag">${esc(p.category)}</span>
+    <h1 style="font-size:26px;margin:4px 0 6px;">${esc(p.name)}</h1>
+    <div class="muted" style="font-size:13.5px;margin-bottom:14px;">${esc(supplierNameFrom(p.supplierId))}</div>
+    <div class="fs-price"><span class="num">${inr(p.price)}</span><span style="font-size:13px;color:var(--text-dim);">/ ${esc(p.unit)}</span></div>
+    <div style="font-size:12.5px;color:${p.stock<20?'var(--brick)':'var(--text-dim)'};margin-bottom:2px;">${p.stock} ${esc(p.unit.split(' ')[0])} in stock</div>
+    <div style="font-size:12.5px;color:var(--text-dim);margin-bottom:18px;">Min. order ${p.minOrder} ${esc(p.unit)}</div>
+    <div class="hr"></div>
+    <div style="font-family:'Oswald',sans-serif;font-size:14px;margin-bottom:8px;">About this material</div>
+    <p style="font-size:14px;line-height:1.6;margin-top:0;">${esc(p.description) || "The supplier hasn't added a description for this material yet."}</p>
+  `;
+
+  qs('fs-bar-inner').innerHTML = `
+    <div class="stepper">
+      <button onclick="changeQty(-1)">\u2212</button><span>${qty}</span><button onclick="changeQty(1)">+</button>
+    </div>
+    <button class="add-order-btn" style="background:${qty>0?'var(--green)':'var(--brick)'};" onclick="addToOrder(${p.minOrder})">
+      ${qty>0 ? '&#10003; Added to order' : 'Add to order'}
+    </button>`;
+}
+
+function setActiveImg(i){ activeImg=i; render(); }
+function changeQty(delta){
+  const cart = getCart();
+  cart[pid] = Math.max(0, (cart[pid]||0)+delta);
+  setCart(cart);
+  render();
+}
+function addToOrder(minOrder){
+  const cart = getCart();
+  if(!cart[pid]){ cart[pid]=minOrder; setCart(cart); render(); }
+}
+
+render();
+</script>
+</body>
+</html>
