@@ -1,6 +1,6 @@
 let rooms = [];
 function uid(){ return 'r' + Math.random().toString(36).slice(2,8); }
-
+ document.getElementById('addRoombtn')?.addEventListener("click", addRoom);
 function addRoom(){
   rooms.push({ id: uid(), name: 'Room ' + (rooms.length + 1), length: 12, width: 10, height: 9, doors: 1, windows: 1 });
   renderRooms();
@@ -58,7 +58,16 @@ document.getElementById('primer-toggle').addEventListener('change', function(){
 function fmtMoney(n){ return '₹' + Math.round(n||0).toLocaleString('en-IN'); }
 
 let lastCalc = null;
-
+[
+    "coats",
+    "coverage-rate",
+    "paint-price", "crew-size","hourly-rate","markup-pct","tax-pct",
+    "primer-toggle", "primer-coverage", "primer-price", "productivity"
+].forEach((id) => {
+    document
+        .getElementById(id)
+        ?.addEventListener("input", calculate);
+});
 function calculate(){
   const coats = Number(document.getElementById('coats').value) || 1;
   const coverageRate = Number(document.getElementById('coverage-rate').value) || 350;
@@ -108,6 +117,7 @@ function calculate(){
 /* ============================================================
    DOWNLOAD QUOTE (PDF)
    ============================================================ */
+   document.getElementById('downloadQuotebtn')?.addEventListener("click", downloadQuote );
 async function downloadQuote(){
   if(!lastCalc || rooms.length === 0){ alert('Add at least one room before downloading a quote.'); return; }
 
@@ -153,7 +163,7 @@ async function downloadQuote(){
     sheet.style.left = prevLeft;
   }
 }
-
+document.getElementById('gobackbtn')?.addEventListener("click", goBack);
 function goBack(){
   if(window.history.length > 1){ history.back(); }
   else { window.close(); }

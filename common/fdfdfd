@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+>
+
+<meta
+    name="theme-color"
+    content="#111827"
+>
+
+<title>BuildSkil Admin</title>
+
+<link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+>
+
+<style>
+
+    * {
+        box-sizing: border-box;
+    }
+
+    :root {
+        --bg: #f5f7fb;
+        --card: #ffffff;
+        --text: #111827;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+        --dark: #111827;
+        --dark-2: #1f2937;
+        --danger: #dc2626;
+        --success: #16a34a;
+        --radius: 16px;
+        --shadow:
+            0 8px 28px rgba(15, 23, 42, 0.07);
+    }
+
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+            Inter,
+            Arial,
+            Helvetica,
+            sans-serif;
+    }
+
+    button,
+    input,
+    select {
+        font: inherit;
+    }
+
+    button {
+        cursor: pointer;
+    }
+
+    /* =========================
+       HEADER
+    ========================== */
+
+    .admin-header {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+
+        min-height: 70px;
+        padding: 14px 22px;
+
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+
+        background: var(--dark);
+        color: #fff;
+        box-shadow:
+            0 4px 18px
+            rgba(0, 0, 0, 0.12);
+    }
+
+    .header-left {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-width: 0;
+    }
+
+    .admin-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+
+        display: grid;
+        place-items: center;
+
+        background: rgba(255, 255, 255, 0.1);
+        flex-shrink: 0;
+    }
+
+    .admin-title {
+        min-width: 0;
+    }
+
+    .admin-title h1 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 1.2;
+        font-weight: 700;
+    }
+
+    .admin-title p {
+        margin: 3px 0 0;
+        color: #cbd5e1;
+        font-size: 12px;
+    }
+
+    .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .header-btn {
+        min-height: 40px;
+        padding: 9px 14px;
+
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+
+        transition:
+            background 0.18s ease,
+            transform 0.18s ease;
+    }
+
+    .header-btn:hover {
+        background: rgba(255, 255, 255, 0.15);
+    }
+
+    .header-btn:active {
+        transform: scale(0.98);
+    }
+
+    /* =========================
+       PAGE
+    ========================== */
+
+    .page {
+        width: min(1500px, 100%);
+        margin: 0 auto;
+        padding: 24px;
+    }
+
+    /* =========================
+       LOADING / ERROR
+    ========================== */
+
+    .state-box {
+        min-height: 220px;
+
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+
+        text-align: center;
+
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+
+        padding: 30px;
+    }
+
+    .state-box[hidden] {
+        display: none;
+    }
+
+    .state-icon {
+        width: 54px;
+        height: 54px;
+
+        display: grid;
+        place-items: center;
+
+        margin-bottom: 14px;
+
+        border-radius: 50%;
+        background: #f3f4f6;
+
+        font-size: 22px;
+    }
+
+    .state-box h2 {
+        margin: 0 0 7px;
+        font-size: 20px;
+    }
+
+    .state-box p {
+        max-width: 520px;
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.55;
+    }
+
+    .state-box.error .state-icon {
+        background: #fee2e2;
+        color: var(--danger);
+    }
+
+    .retry-btn {
+        margin-top: 17px;
+
+        min-height: 42px;
+        padding: 10px 16px;
+
+        border: 0;
+        border-radius: 10px;
+
+        background: var(--dark);
+        color: #fff;
+    }
+
+    /* =========================
+       STATS
+    ========================== */
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .stat-card {
+        position: relative;
+
+        padding: 20px;
+
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+    }
+
+    .stat-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .stat-label {
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .stat-value {
+        margin-top: 7px;
+        font-size: 31px;
+        line-height: 1;
+        font-weight: 800;
+    }
+
+    .stat-icon {
+        width: 44px;
+        height: 44px;
+
+        display: grid;
+        place-items: center;
+
+        border-radius: 12px;
+        background: #f3f4f6;
+
+        font-size: 18px;
+    }
+
+    /* =========================
+       SECTION
+    ========================== */
+
+    .section {
+        margin-bottom: 20px;
+
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+
+        overflow: hidden;
+    }
+
+    .section-header {
+        min-height: 65px;
+        padding: 15px 18px;
+
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+
+        border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+        min-width: 0;
+    }
+
+    .section-title h2 {
+        margin: 0;
+        font-size: 18px;
+        line-height: 1.25;
+    }
+
+    .section-title p {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .section-count {
+        flex-shrink: 0;
+
+        padding: 6px 9px;
+
+        border-radius: 8px;
+
+        background: #f3f4f6;
+        color: var(--muted);
+
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    /* =========================
+       TABLE
+    ========================== */
+
+    .table-wrap {
+        width: 100%;
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 700px;
+    }
+
+    th,
+    td {
+        padding: 14px 16px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
+    }
+
+    th {
+        background: #f9fafb;
+        color: #4b5563;
+
+        font-size: 12px;
+        font-weight: 700;
+
+        white-space: nowrap;
+    }
+
+    td {
+        font-size: 13px;
+    }
+
+    tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .empty-row td {
+        padding: 35px 18px;
+        text-align: center;
+        color: var(--muted);
+    }
+
+    .name-cell {
+        font-weight: 700;
+    }
+
+    .muted {
+        color: var(--muted);
+    }
+
+    .badge {
+        display: inline-flex;
+        align-items: center;
+
+        min-height: 28px;
+        padding: 5px 9px;
+
+        border-radius: 8px;
+
+        background: #f3f4f6;
+        color: #4b5563;
+
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .phone {
+        font-family: monospace;
+        letter-spacing: 0.2px;
+    }
+
+    .id-text {
+        max-width: 210px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* =========================
+       SEARCH
+    ========================== */
+
+    .section-search {
+        width: 240px;
+        min-height: 38px;
+
+        padding: 8px 11px;
+
+        border: 1px solid var(--border);
+        border-radius: 9px;
+
+        outline: none;
+        background: #fff;
+    }
+
+    .section-search:focus {
+        border-color: #9ca3af;
+    }
+
+    /* =========================
+       HIDDEN
+    ========================== */
+
+    [hidden] {
+        display: none !important;
+    }
+
+    /* =========================
+       RESPONSIVE
+    ========================== */
+
+    @media (max-width: 900px) {
+
+        .stats-grid {
+            grid-template-columns:
+                repeat(3, minmax(0, 1fr));
+        }
+
+        .section-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .section-search {
+            width: 100%;
+            max-width: 100%;
+        }
+    }
+
+    @media (max-width: 700px) {
+
+        .admin-header {
+            padding: 12px 14px;
+        }
+
+        .admin-title h1 {
+            font-size: 17px;
+        }
+
+        .admin-title p {
+            display: none;
+        }
+
+        .header-btn span {
+            display: none;
+        }
+
+        .header-btn {
+            width: 40px;
+            padding: 8px;
+        }
+
+        .page {
+            padding: 14px;
+        }
+
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .stat-card {
+            padding: 17px;
+        }
+
+        .section {
+            border-radius: 13px;
+        }
+
+        .section-header {
+            padding: 14px;
+        }
+
+        th,
+        td {
+            padding: 12px 13px;
+        }
+    }
+
+</style>
+
+
+</head>
+
+<body>
+<header class="admin-header">
+
+    <div class="header-left">
+
+        <div class="admin-icon">
+            <i class="fa-solid fa-shield-halved"></i>
+        </div>
+
+        <div class="admin-title">
+
+            <h1>
+                BuildSkil Admin
+            </h1>
+
+            <p>
+                Users, profiles and projects
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <div class="header-actions">
+
+        <button
+            id="backAccountBtn"
+            class="header-btn"
+            type="button"
+        >
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Account</span>
+        </button>
+
+        <button
+            id="logoutAdminBtn"
+            class="header-btn"
+            type="button"
+        >
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Logout</span>
+        </button>
+
+    </div>
+
+</header>
+
+
+<main class="page">
+
+    <!-- =========================
+         LOADING
+    ========================== -->
+
+    <div
+        id="loadingState"
+        class="state-box"
+    >
+
+        <div class="state-icon">
+
+            <i class="fa-solid fa-spinner fa-spin"></i>
+
+        </div>
+
+        <h2>
+            Loading Admin
+        </h2>
+
+        <p>
+            Please wait while BuildSkil loads
+            the administration data.
+        </p>
+
+    </div>
+
+
+    <!-- =========================
+         ERROR
+    ========================== -->
+
+    <div
+        id="errorState"
+        class="state-box error"
+        hidden
+    >
+
+        <div class="state-icon">
+
+            <i class="fa-solid fa-lock"></i>
+
+        </div>
+
+        <h2>
+            Access Denied
+        </h2>
+
+        <p id="errorMessage">
+            You do not have permission to access
+            this screen.
+        </p>
+
+        <button
+            id="retryBtn"
+            class="retry-btn"
+            type="button"
+        >
+            Try Again
+        </button>
+
+    </div>
+
+
+    <!-- =========================
+         CONTENT
+    ========================== -->
+
+    <div
+        id="adminContent"
+        hidden
+    >
+
+        <!-- STATS -->
+
+        <section class="stats-grid">
+
+            <article class="stat-card">
+
+                <div class="stat-top">
+
+                    <div>
+
+                        <div class="stat-label">
+                            Login Users
+                        </div>
+
+                        <div
+                            id="userCount"
+                            class="stat-value"
+                        >
+                            0
+                        </div>
+
+                    </div>
+
+                    <div class="stat-icon">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+
+                </div>
+
+            </article>
+
+
+            <article class="stat-card">
+
+                <div class="stat-top">
+
+                    <div>
+
+                        <div class="stat-label">
+                            Profiles
+                        </div>
+
+                        <div
+                            id="profileCount"
+                            class="stat-value"
+                        >
+                            0
+                        </div>
+
+                    </div>
+
+                    <div class="stat-icon">
+                        <i class="fa-solid fa-id-card"></i>
+                    </div>
+
+                </div>
+
+            </article>
+
+
+            <article class="stat-card">
+
+                <div class="stat-top">
+
+                    <div>
+
+                        <div class="stat-label">
+                            Projects
+                        </div>
+
+                        <div
+                            id="projectCount"
+                            class="stat-value"
+                        >
+                            0
+                        </div>
+
+                    </div>
+
+                    <div class="stat-icon">
+                        <i class="fa-solid fa-building"></i>
+                    </div>
+
+                </div>
+
+            </article>
+
+        </section>
+
+
+        <!-- USERS -->
+
+        <section class="section">
+
+            <div class="section-header">
+
+                <div class="section-title">
+
+                    <h2>
+                        Login Users
+                    </h2>
+
+                    <p>
+                        All registered BuildSkil accounts
+                    </p>
+
+                </div>
+
+
+                <div class="section-count">
+                    <span id="usersSectionCount">0</span>
+                </div>
+
+            </div>
+
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Name
+                            </th>
+
+                            <th>
+                                Phone
+                            </th>
+
+                            <th>
+                                Email
+                            </th>
+
+                            <th>
+                                Role
+                            </th>
+
+                            <th>
+                                Created
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="usersTable">
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- PROFILES -->
+
+        <section class="section">
+
+            <div class="section-header">
+
+                <div class="section-title">
+
+                    <h2>
+                        User Profiles
+                    </h2>
+
+                    <p>
+                        Profiles created by BuildSkil users
+                    </p>
+
+                </div>
+
+
+                <div class="section-count">
+                    <span id="profilesSectionCount">0</span>
+                </div>
+
+            </div>
+
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Name
+                            </th>
+
+                            <th>
+                                Phone
+                            </th>
+
+                            <th>
+                                Role
+                            </th>
+
+                            <th>
+                                Profile ID
+                            </th>
+
+                            <th>
+                                Created
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="profilesTable">
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- PROJECTS -->
+
+        <section class="section">
+
+            <div class="section-header">
+
+                <div class="section-title">
+
+                    <h2>
+                        User Created Projects
+                    </h2>
+
+                    <p>
+                        Projects created by BuildSkil users
+                    </p>
+
+                </div>
+
+
+                <div class="section-count">
+                    <span id="projectsSectionCount">0</span>
+                </div>
+
+            </div>
+
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Project
+                            </th>
+
+                            <th>
+                                Location
+                            </th>
+
+                            <th>
+                                Owner
+                            </th>
+
+                            <th>
+                                Created
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="projectsTable">
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</main>
+
+
+<script>
+
+    "use strict";
+
+
+    const API_BASE =
+        "https://api.buildskil.com/api";
+
+
+    const TOKEN_KEY =
+        "cb_token";
+
+
+    /* =====================================================
+       ELEMENTS
+    ====================================================== */
+
+    const loadingState =
+        document.getElementById(
+            "loadingState"
+        );
+
+    const errorState =
+        document.getElementById(
+            "errorState"
+        );
+
+    const errorMessage =
+        document.getElementById(
+            "errorMessage"
+        );
+
+    const adminContent =
+        document.getElementById(
+            "adminContent"
+        );
+
+
+    /* =====================================================
+       HELPERS
+    ====================================================== */
+
+    function escapeHTML(value) {
+
+        return String(value ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+
+    function formatDate(value) {
+
+        if (!value) {
+            return "-";
+        }
+
+
+        const date =
+            new Date(value);
+
+
+        if (
+            Number.isNaN(
+                date.getTime()
+            )
+        ) {
+            return "-";
+        }
+
+
+        return date.toLocaleString(
+            undefined,
+            {
+                dateStyle: "medium",
+                timeStyle: "short"
+            }
+        );
+    }
+
+
+    function getToken() {
+
+        return localStorage.getItem(
+            TOKEN_KEY
+        );
+    }
+
+
+    function showLoading() {
+
+        loadingState.hidden = false;
+        errorState.hidden = true;
+        adminContent.hidden = true;
+    }
+
+
+    function showError(message) {
+
+        loadingState.hidden = true;
+        adminContent.hidden = true;
+        errorState.hidden = false;
+
+        errorMessage.textContent =
+            message ||
+            "Unable to load admin data.";
+    }
+
+
+    function showContent() {
+
+        loadingState.hidden = true;
+        errorState.hidden = true;
+        adminContent.hidden = false;
+    }
+
+
+    /* =====================================================
+       LOAD ADMIN DATA
+    ====================================================== */
+
+    async function loadAdminDashboard() {
+
+        showLoading();
+
+
+        const token =
+            getToken();
+
+
+        if (!token) {
+
+            showError(
+                "Your BuildSkil login session is missing. Please log in again."
+            );
+
+            return;
+        }
+
+
+        try {
+
+            const response =
+                await fetch(
+                    `${API_BASE}/admin/dashboard`,
+                    {
+                        method: "GET",
+
+                        headers: {
+                            Authorization:
+                                `Bearer ${token}`
+                        }
+                    }
+                );
+
+
+            let data = null;
+
+
+            try {
+                data =
+                    await response.json();
+            } catch {
+                data = null;
+            }
+
+
+            if (!response.ok) {
+
+                if (
+                    response.status === 401
+                ) {
+
+                    showError(
+                        "Your login session is invalid or expired."
+                    );
+
+                } else if (
+                    response.status === 403
+                ) {
+
+                    showError(
+                        "Your account does not have admin access."
+                    );
+
+                } else {
+
+                    showError(
+                        data?.message ||
+                        "Unable to load admin data."
+                    );
+                }
+
+                return;
+            }
+
+
+            renderDashboard(data);
+
+            showContent();
+
+
+        } catch (error) {
+
+            console.error(
+                "Admin dashboard error:",
+                error
+            );
+
+
+            showError(
+                "Unable to connect to the BuildSkil server."
+            );
+        }
+    }
+
+
+    /* =====================================================
+       RENDER DASHBOARD
+    ====================================================== */
+
+    function renderDashboard(data) {
+
+        const users =
+            Array.isArray(data?.users)
+                ? data.users
+                : [];
+
+
+        const profiles =
+            Array.isArray(data?.profiles)
+                ? data.profiles
+                : [];
+
+
+        const projects =
+            Array.isArray(data?.projects)
+                ? data.projects
+                : [];
+
+
+        const counts =
+            data?.counts || {};
+
+
+        document.getElementById(
+            "userCount"
+        ).textContent =
+            Number.isFinite(
+                Number(counts.users)
+            )
+                ? Number(counts.users)
+                : users.length;
+
+
+        document.getElementById(
+            "profileCount"
+        ).textContent =
+            Number.isFinite(
+                Number(counts.profiles)
+            )
+                ? Number(counts.profiles)
+                : profiles.length;
+
+
+        document.getElementById(
+            "projectCount"
+        ).textContent =
+            Number.isFinite(
+                Number(counts.projects)
+            )
+                ? Number(counts.projects)
+                : projects.length;
+
+
+        document.getElementById(
+            "usersSectionCount"
+        ).textContent =
+            users.length;
+
+
+        document.getElementById(
+            "profilesSectionCount"
+        ).textContent =
+            profiles.length;
+
+
+        document.getElementById(
+            "projectsSectionCount"
+        ).textContent =
+            projects.length;
+
+
+        renderUsers(users);
+
+        renderProfiles(profiles);
+
+        renderProjects(projects);
+    }
+
+
+    /* =====================================================
+       USERS
+    ====================================================== */
+
+    function renderUsers(users) {
+
+        const body =
+            document.getElementById(
+                "usersTable"
+            );
+
+
+        if (!users.length) {
+
+            body.innerHTML = `
+                <tr class="empty-row">
+                    <td colspan="5">
+                        No users found.
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+
+        body.innerHTML =
+            users.map(user => `
+
+                <tr>
+
+                    <td class="name-cell">
+                        ${escapeHTML(
+                            user.name ||
+                            user.username ||
+                            "-"
+                        )}
+                    </td>
+
+                    <td class="phone">
+                        ${escapeHTML(
+                            user.phone ||
+                            "-"
+                        )}
+                    </td>
+
+                    <td>
+                        ${escapeHTML(
+                            user.email ||
+                            "-"
+                        )}
+                    </td>
+
+                    <td>
+                        <span class="badge">
+                            ${escapeHTML(
+                                user.role ||
+                                "-"
+                            )}
+                        </span>
+                    </td>
+
+                    <td>
+                        ${escapeHTML(
+                            formatDate(
+                                user.createdAt
+                            )
+                        )}
+                    </td>
+
+                </tr>
+
+            `).join("");
+    }
+
+
+    /* =====================================================
+       PROFILES
+    ====================================================== */
+
+    function renderProfiles(profiles) {
+
+        const body =
+            document.getElementById(
+                "profilesTable"
+            );
+
+
+        if (!profiles.length) {
+
+            body.innerHTML = `
+                <tr class="empty-row">
+                    <td colspan="5">
+                        No profiles found.
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+
+        body.innerHTML =
+            profiles.map(profile => `
+
+                <tr>
+
+                    <td class="name-cell">
+                        ${escapeHTML(
+                            profile.name ||
+                            profile.userName ||
+                            "-"
+                        )}
+                    </td>
+
+                    <td class="phone">
+                        ${escapeHTML(
+                            profile.phone ||
+                            "-"
+                        )}
+                    </td>
+
+                    <td>
+                        <span class="badge">
+                            ${escapeHTML(
+                                profile.role ||
+                                "-"
+                            )}
+                        </span>
+                    </td>
+
+                    <td class="id-text">
+                        ${escapeHTML(
+                            profile._id ||
+                            "-"
+                        )}
+                    </td>
+
+                    <td>
+                        ${escapeHTML(
+                            formatDate(
+                                profile.createdAt
+                            )
+                        )}
+                    </td>
+
+                </tr>
+
+            `).join("");
+    }
+
+
+    /* =====================================================
+       PROJECTS
+    ====================================================== */
+
+    function renderProjects(projects) {
+
+        const body =
+            document.getElementById(
+                "projectsTable"
+            );
+
+
+        if (!projects.length) {
+
+            body.innerHTML = `
+                <tr class="empty-row">
+                    <td colspan="4">
+                        No projects found.
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+
+        body.innerHTML =
+            projects.map(project => `
+
+                <tr>
+
+                    <td class="name-cell">
+                        ${escapeHTML(
+                            project.name ||
+                            project.title ||
+                            "-"
+                        )}
+                    </td>
+
+                    <td>
+                        ${escapeHTML(
+                            project.location ||
+                            "-"
+                        )}
+                    </td>
+
+                    <td class="id-text">
+                        ${escapeHTML(
+                            project.owner ||
+                            project.createdBy ||
+                            project.user ||
+                            "-"
+                        )}
+                    </td>
+
+                    <td>
+                        ${escapeHTML(
+                            formatDate(
+                                project.createdAt
+                            )
+                        )}
+                    </td>
+
+                </tr>
+
+            `).join("");
+    }
+
+
+    /* =====================================================
+       BUTTON EVENTS
+    ====================================================== */
+
+    document
+        .getElementById(
+            "backAccountBtn"
+        )
+        .addEventListener(
+            "click",
+            function () {
+
+                window.location.href =
+                    "/account.html";
+            }
+        );
+
+
+    document
+        .getElementById(
+            "logoutAdminBtn"
+        )
+        .addEventListener(
+            "click",
+            function () {
+
+                /*
+                    Only remove the normal BuildSkil
+                    login token if you actually want
+                    logout to log the user out of the
+                    whole application.
+                */
+
+                localStorage.removeItem(
+                    TOKEN_KEY
+                );
+
+                window.location.href =
+                    "/account.html";
+            }
+        );
+
+
+    document
+        .getElementById(
+            "retryBtn"
+        )
+        .addEventListener(
+            "click",
+            function () {
+
+                loadAdminDashboard();
+            }
+        );
+
+
+    /* =====================================================
+       START
+    ====================================================== */
+
+    loadAdminDashboard();
+
+</script>
+
+
+</body>
+
+</html>

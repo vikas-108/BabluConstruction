@@ -38,20 +38,13 @@ states.forEach((s) =>
 function normalize(p) {
   return {
     // Profile document ID
-    id: String(
-      p?._id ||
-      ""
-    ),
+    id: String(p?._id || ""),
 
     // IMPORTANT:
     // This must be the actual User ID of the worker.
     // Booking backend uses this ID.
     userId: String(
-      p?.userId ||
-      p?.user?._id ||
-      p?.user?.id ||
-      p?.accountId ||
-      ""
+      p?.userId || p?.user?._id || p?.user?.id || p?.accountId || "",
     ),
 
     name: p?.name || "",
@@ -61,49 +54,30 @@ function normalize(p) {
     rating: p?.rating,
 
     experience: p?.experience,
-
+    price: p?.price,
     teamSize: p?.teamSize,
 
-    skills:
-      Array.isArray(p?.skills)
-        ? p.skills
-        : [],
+    skills: Array.isArray(p?.skills) ? p.skills : [],
 
-    category:
-      p?.category || "",
+    category: p?.category || "",
 
-    image:
-      p?.mediaType === "image"
-        ? p.media
-        : "",
+    image: p?.mediaType === "image" ? p.media : "",
 
-    video:
-      p?.mediaType === "video"
-        ? p.media
-        : "",
+    video: p?.mediaType === "video" ? p.media : "",
 
-    languages:
-      Array.isArray(p?.languages)
-        ? p.languages
-        : [],
+    languages: Array.isArray(p?.languages) ? p.languages : [],
 
-    phone:
-      p?.phone || "",
+    phone: p?.phone || "",
 
-    description:
-      p?.description || "",
+    description: p?.description || "",
 
-    location:
-      p?.location || "",
+    location: p?.location || "",
 
-    state:
-      p?.state || "",
+    state: p?.state || "",
 
-    district:
-      p?.district || "",
-        // ONLY verified profiles are allowed
-    verified:
-      p?.verified === true,
+    district: p?.district || "",
+    // ONLY verified profiles are allowed
+    verified: p?.verified === true,
   };
 }
 function normalizeResponse(j) {
@@ -225,19 +199,19 @@ async function search(pageNum = 1) {
     const wait = Math.max(0, 1400 - (Date.now() - start));
     if (wait) await new Promise((res) => setTimeout(res, wait));
     let data = out.data
-  // Never allow verified:false profiles into UI
-  .filter((x) => x?.verified === true)
-  .map((x) => {
-    const p = normalize(x);
+      // Never allow verified:false profiles into UI
+      .filter((x) => x?.verified === true)
+      .map((x) => {
+        const p = normalize(x);
 
-    return {
-      profile: p,
-      score: score(p),
-    };
-  })
-  .filter((x) => x.profile.verified === true)
-  .filter((x) => matches(x.profile))
-  .sort((a, b) => b.score - a.score);
+        return {
+          profile: p,
+          score: score(p),
+        };
+      })
+      .filter((x) => x.profile.verified === true)
+      .filter((x) => matches(x.profile))
+      .sort((a, b) => b.score - a.score);
     total = out.total;
     totalPages = out.totalPages;
     page = pageNum;
@@ -257,16 +231,14 @@ function renderResults(data) {
   $("results").innerHTML =
     `<div class="meta" style="margin-bottom:10px">${total} profile${total === 1 ? "" : "s"} found · sorted by best match</div>` +
     data
-  .filter(
-    (x) => x?.profile?.verified === true
-  )
-  .map((x, i) => {
+      .filter((x) => x?.profile?.verified === true)
+      .map((x, i) => {
         const p = x.profile;
-         profileCache.set(
-      String(p.id),
-      p
-    );
-        return `<article class="card"><div class="profile-head"><div class="avatar">${p.image ? `<img src="${esc(p.image)}" alt="">` : "👤"}</div><div class="identity"><div class="name">${esc(p.name || "Unnamed")}</div><div class="row" style="margin-top:5px"><span class="badge">${esc(categoryLabels[p.category] || p.category || "Professional")}</span>${p.role ? `<span class="sub">${esc(p.role)}</span>` : ""}</div></div><span class="status">${Math.round(x.score * 100)}% match</span></div><div class="muted" style="margin-top:12px">${esc([p.location, p.district, p.state].filter(Boolean).join(", "))}</div>${
+        profileCache.set(String(p.id), p);
+        return `<article class="card"><div class="profile-head"><div class="avatar">${p.image ? `<img src="${esc(p.image)}" alt="">` : "👤"}</div><div class="identity"><div class="name">${esc(p.name || "Unnamed")}</div><div class="row" style="margin-top:5px"><span class="badge">${esc(categoryLabels[p.category] || p.category || "Professional")}</span>${p.role ? `<span class="sub">${esc(p.role)}</span>` : ""}</div></div><span class="status">${Math.round(x.score * 100)}% match</span></div><div class="muted" style="margin-top:12px">${esc([p.location, p.district, p.state].filter(Boolean).join(", "))}</div>
+      ${p.experience ? `<div class="muted" style="margin-top:8px">Exp-${esc(p.experience)}</div>` : ""}
+      ${p.teamSize ? `<div class="muted" style="margin-top:5px">teamSize-${esc(p.teamSize)}</div>` : ""}
+      ${
           p.skills?.length
             ? `<div class="chips" style="margin-top:9px">${p.skills
                 .slice(0, 6)
@@ -274,10 +246,10 @@ function renderResults(data) {
                 .join("")}</div>`
             : ""
         }${
-  p.description
-    ? `<p class="muted profile-description">${esc(p.description)}</p>`
-    : ""
-}
+          p.description
+            ? `<p class="muted profile-description">${esc(p.description)}</p>`
+            : ""
+        }
 
 <div class="actions">
 
@@ -299,7 +271,7 @@ function renderResults(data) {
 
 </div>
 
-</article>`
+</article>`;
       })
       .join("") +
     `<div class="pagination">
@@ -326,180 +298,114 @@ function renderResults(data) {
         Next ›
     </button>
 
-</div>`
+</div>`;
 }
-document
-    .querySelectorAll(
-        "#results .pagination-btn"
-    )
-    .forEach(button => {
+document.querySelectorAll("#results .pagination-btn").forEach((button) => {
+  button.addEventListener("click", () => {
+    const nextPage = Number(button.dataset.page);
 
-        button.addEventListener(
-            "click",
-            () => {
+    if (!Number.isFinite(nextPage)) {
+      return;
+    }
 
-                const nextPage =
-                    Number(
-                        button.dataset.page
-                    );
+    search(nextPage);
+  });
+});
 
-                if (
-                    !Number.isFinite(
-                        nextPage
-                    )
-                ) {
-                    return;
-                }
-
-                search(nextPage);
-            }
-        );
-
-    });
-
-    const resultsContainer =
-  document.getElementById("results");
+const resultsContainer = document.getElementById("results");
 
 const profileCache = new Map();
 
 if (resultsContainer) {
+  resultsContainer.addEventListener("click", function (event) {
+    const target = event.target.closest("button");
 
-  resultsContainer.addEventListener(
-    "click",
-    function (event) {
-
-      const target =
-        event.target.closest("button");
-
-      if (!target) {
-        return;
-      }
-
-      /*
-       * VIEW PROFILE
-       */
-      if (
-        target.classList.contains(
-          "view-profile-btn"
-        )
-      ) {
-
-        const profileId =
-          target.dataset.profileId;
-
-        if (!profileId) {
-          return;
-        }
-
-        window.location.href =
-          `../profile-details.html?id=${encodeURIComponent(
-            profileId
-          )}`;
-
-        return;
-      }
-
-      /*
-       * BOOK USER
-       */
-      if (
-        target.classList.contains(
-          "book-user-btn"
-        )
-      ) {
-
-        const profileId =
-          target.dataset.profileId;
-
-        if (!profileId) {
-          return;
-        }
-
-        const profile =
-          profileCache.get(profileId);
-
-        if (!profile) {
-          console.error(
-            "Profile not found in cache:",
-            profileId
-          );
-
-          return;
-        }
-
-        bookProfile(profile);
-      }
-
+    if (!target) {
+      return;
     }
-  );
+
+    /*
+     * VIEW PROFILE
+     */
+    if (target.classList.contains("view-profile-btn")) {
+      const profileId = target.dataset.profileId;
+
+      if (!profileId) {
+        return;
+      }
+
+      window.location.href = `../profile-details.html?id=${encodeURIComponent(
+        profileId,
+      )}`;
+
+      return;
+    }
+
+    /*
+     * BOOK USER
+     */
+    if (target.classList.contains("book-user-btn")) {
+      const profileId = target.dataset.profileId;
+
+      if (!profileId) {
+        return;
+      }
+
+      const profile = profileCache.get(profileId);
+
+      if (!profile) {
+        console.error("Profile not found in cache:", profileId);
+
+        return;
+      }
+
+      bookProfile(profile);
+    }
+  });
 }
 function bookProfile(p) {
-
   // ---------------------------------------------
   // BuildSkil login is required
   // ---------------------------------------------
 
-  const token =
-    localStorage.getItem(
-      "cb_token"
-    );
+  const token = localStorage.getItem("cb_token");
 
   if (!token) {
-    showToast(
-      "Please sign in to BuildSkil first."
-    );
+    showToast("Please sign in to BuildSkil first.");
 
     return;
   }
-
 
   // ---------------------------------------------
   // Get CURRENT logged-in user
   // ---------------------------------------------
 
-  const me =
-    readLoginUser();
+  const me = readLoginUser();
 
-  const clientId =
-    me?.id ||
-    me?._id ||
-    "";
-
+  const clientId = me?.id || me?._id || "";
 
   if (!clientId) {
-    showToast(
-      "Your login session is invalid. Please sign in again."
-    );
+    showToast("Your login session is invalid. Please sign in again.");
 
     return;
   }
-
 
   // ---------------------------------------------
   // Worker must have actual User ID
   // ---------------------------------------------
 
   const workerUserId =
-    p?.userId ||
-    p?.user?._id ||
-    p?.user?.id ||
-    p?.accountId ||
-    "";
-
+    p?.userId || p?.user?._id || p?.user?.id || p?.accountId || "";
 
   if (!workerUserId && !p?.phone) {
     showToast(
-      "This profile cannot be booked because its account information is missing."
+      "This profile cannot be booked because its account information is missing.",
     );
 
-    console.error(
-      "BOOKING: Worker profile has no userId or phone:",
-      p
-    );
+    console.error("BOOKING: Worker profile has no userId or phone:", p);
 
     return;
   }
-
 
   // ---------------------------------------------
   // IMPORTANT
@@ -513,50 +419,37 @@ function bookProfile(p) {
   sessionStorage.setItem(
     "buildskil_booking_profile_v2",
     JSON.stringify({
-      clientId:
-        String(clientId),
+      clientId: String(clientId),
 
       profile: {
         ...p,
 
-        userId:
-          String(
-            workerUserId
-          ),
+        userId: String(workerUserId),
       },
-    })
+    }),
   );
-
 
   // ---------------------------------------------
   // Also keep old profile session if another
   // part of the page still uses it.
   // ---------------------------------------------
 
-  if (
-    typeof setProfileSession ===
-    "function"
-  ) {
+  if (typeof setProfileSession === "function") {
     setProfileSession({
       ...p,
 
-      userId:
-        String(
-          workerUserId
-        ),
+      userId: String(workerUserId),
     });
   }
 
-
-  location.href =
-    "book-user.html";
+  location.href = "book-user.html";
 }
 function renderChips() {
   const arr = [];
   for (const k of ["category", "role", "address", "phone", "state", "district"])
     if (filters[k])
       arr.push(
-  `<span class="chip active">
+        `<span class="chip active">
       ${esc(filters[k])}
       <button
         type="button"
@@ -567,7 +460,7 @@ function renderChips() {
         ×
       </button>
    </span>`,
-);
+      );
   $("chips").innerHTML = arr.join("");
 }
 
@@ -680,17 +573,10 @@ $("search").oninput = (e) => {
   }, 450);
 };
 
-
-
- const backBtn =
-    document.getElementById("backBtn");
+const backBtn = document.getElementById("backBtn");
 // Back button
-  if (backBtn) {
-    backBtn.addEventListener(
-      "click",
-      () => {
-        history.back();
-      }
-    );
-  }
-  
+if (backBtn) {
+  backBtn.addEventListener("click", () => {
+    history.back();
+  });
+}

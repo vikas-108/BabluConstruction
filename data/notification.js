@@ -1,5 +1,4 @@
-const NOTIFICATION_API =
-    "http://localhost:5000/api/notifications";
+const NOTIFICATION_API = "https://api.buildskil.com/api/notifications";
 
 const TOKEN_KEY = "cb_token";
 

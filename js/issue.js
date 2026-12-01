@@ -29,11 +29,8 @@ const noIssues =
 
 const refreshIssuesBtn =
   document.getElementById("refreshIssuesBtn");
-// =====================================================
-// API
-// =====================================================
-//const API = "https://api.buildskil.com/api/issues"
-const API = "http://localhost:5000/api/issues";
+const API = "https://api.buildskil.com/api/issues"
+//const API = "http://localhost:5000/api/issues";
 
 // =====================================================
 // CHARACTER COUNTER

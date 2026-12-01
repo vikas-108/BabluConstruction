@@ -10,8 +10,6 @@ let lastSearchResults = [];
 let activeRequests = 0;
 const SERVER_BASE = "https://api.buildskil.com";
 const PROFILE_API = "https://api.buildskil.com/api/profiles/public";
-//const SERVER_BASE = "http://localhost:5000";
-//const PROFILE_API = "http://localhost:5000/api/profiles/public";
 let API_PROFILES_CACHE = [];
 const states = [
   "Haryana",

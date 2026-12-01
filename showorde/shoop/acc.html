@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Account &middot; Site Supply</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../cascfiles/sho.css">
+</head>
+<body>
+<div id="header"></div>
+<div class="wrap">
+  <h2 style="font-size:22px;margin:0 0 16px;">Account</h2>
+
+  <label class="label">Your name / firm</label>
+  <div style="display:flex;gap:8px;">
+    <input class="field" id="name-input" style="flex:1;" placeholder="e.g. Ramesh Contractors">
+    <button class="btn btn-dark" onclick="saveProfileClick()">&#10003; Save</button>
+  </div>
+
+  <div class="hr"></div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <span style="font-family:'Oswald',sans-serif;font-size:16px;">Delivery addresses</span>
+    <button id="add-address-btn" class="btn-ghost-link" onclick="openAddressForm()">+ Add address</button>
+  </div>
+  <div id="address-section"></div>
+</div>
+<div id="bottomnav"></div>
+
+<script src="../jasfies/,,.js"></script>
+<script>
+ensureSeed();
+renderHeader('buyer');
+renderBottomNav('account');
+
+let addressFormOpen = false;
+let addressDraft = {label:'', state:'', district:'', town:'', line:'', coords:null, locStatus:'idle'};
+
+const profile0 = getProfile();
+qs('name-input').value = profile0.name || '';
+qs('name-input').oninput = function(){ const p = getProfile(); p.name = this.value; setProfile(p); };
+
+function saveProfileClick(){
+  const p = getProfile();
+  setProfile(p);
+}
+
+function addressListHtml(profile){
+  return (profile.addresses||[]).map(a=>`
+    <label class="addr-card ${profile.selectedAddressId===a.id?'selected':''}">
+      <input type="radio" name="address" ${profile.selectedAddressId===a.id?'checked':''} onchange="selectAddress('${a.id}')">
+      <div style="flex:1;min-width:0;">
+        <div class="addr-title">${esc(a.label || 'Address')} ${profile.selectedAddressId===a.id?'<span class="addr-default">DEFAULT</span>':''}</div>
+        <div class="addr-line">${formatAddress(a)}</div>
+        ${a.coords ? `<div class="addr-gps">GPS pinned</div>` : ''}
+      </div>
+      <button type="button" class="addr-remove" onclick="event.preventDefault(); removeAddress('${a.id}')">&#128465;</button>
+    </label>`).join('');
+}
+
+function renderAddressSection(){
+  const profile = getProfile();
+  qs('add-address-btn').style.display = addressFormOpen ? 'none' : 'inline-block';
+  if(addressFormOpen){
+    qs('address-section').innerHTML = addressFormHtml();
+  }else if((profile.addresses||[]).length===0){
+    qs('address-section').innerHTML = `<p class="muted" style="font-size:13px;">No saved addresses yet. Add one so it's ready to pick at checkout.</p>`;
+  }else{
+    qs('address-section').innerHTML = addressListHtml(profile);
+  }
+}
+
+function selectAddress(id){ const p=getProfile(); p.selectedAddressId=id; setProfile(p); renderAddressSection(); }
+function removeAddress(id){
+  const p = getProfile();
+  p.addresses = (p.addresses||[]).filter(a=>a.id!==id);
+  if(p.selectedAddressId===id) p.selectedAddressId = p.addresses[0] ? p.addresses[0].id : null;
+  setProfile(p);
+  renderAddressSection();
+}
+function openAddressForm(){
+  addressDraft = {label:'', state:'', district:'', town:'', line:'', coords:null, locStatus:'idle'};
+  addressFormOpen = true;
+  renderAddressSection();
+}
+function cancelAddressForm(){ addressFormOpen=false; renderAddressSection(); }
+
+function addressFormHtml(){
+  const districts = addressDraft.state ? Object.keys(LOCATION_DATA[addressDraft.state]) : [];
+  const towns = (addressDraft.state && addressDraft.district) ? LOCATION_DATA[addressDraft.state][addressDraft.district] : [];
+  let html = `<div style="border:1.5px solid var(--border);border-radius:3px;padding:14px;background:var(--surface);margin-bottom:14px;">
+    <div style="font-family:'Oswald',sans-serif;font-size:13px;margin-bottom:10px;">Add delivery address</div>
+    <label class="label">State</label>
+    <select class="field" onchange="onAddrStateChange(this.value)">
+      <option value="">Select state</option>
+      ${Object.keys(LOCATION_DATA).map(s=>`<option value="${esc(s)}" ${addressDraft.state===s?'selected':''}>${esc(s)}</option>`).join('')}
+    </select>`;
+  if(addressDraft.state){
+    html += `<label class="label" style="margin-top:10px;">District</label>
+    <select class="field" onchange="onAddrDistrictChange(this.value)">
+      <option value="">Select district</option>
+      ${districts.map(d=>`<option value="${esc(d)}" ${addressDraft.district===d?'selected':''}>${esc(d)}</option>`).join('')}
+    </select>`;
+  }
+  if(addressDraft.state && addressDraft.district){
+    html += `<label class="label" style="margin-top:10px;">Town / village</label>
+    <select class="field" onchange="onAddrTownChange(this.value)">
+      <option value="">Select town / village</option>
+      ${towns.map(t=>`<option value="${esc(t)}" ${addressDraft.town===t?'selected':''}>${esc(t)}</option>`).join('')}
+    </select>`;
+  }
+  if(addressDraft.state && addressDraft.district && addressDraft.town){
+    html += `
+    <label class="label" style="margin-top:10px;">House / plot, street, landmark</label>
+    <input class="field" value="${esc(addressDraft.line)}" oninput="addressDraft.line=this.value" placeholder="Plot 14, near water tank">
+    <label class="label" style="margin-top:10px;">Label (optional)</label>
+    <input class="field" value="${esc(addressDraft.label)}" oninput="addressDraft.label=this.value" placeholder="Site, home, office">
+    <button class="btn" style="margin-top:10px;display:flex;align-items:center;gap:6px;background:none;border:1.5px solid var(--steel);color:var(--steel);padding:7px 12px;font-size:12px;" onclick="useLiveLocation()">
+      ${addressDraft.locStatus==='loading' ? 'Getting location...' : addressDraft.locStatus==='done' ? 'Location captured' : 'Use live location'}
+    </button>
+    ${addressDraft.locStatus==='error' ? `<div class="err">Couldn't get your location. Check location permission and try again.</div>` : ''}
+    ${addressDraft.coords && addressDraft.locStatus==='done' ? `<div class="muted" style="font-size:11.5px;margin-top:4px;">Pinned at ${addressDraft.coords.lat.toFixed(4)}, ${addressDraft.coords.lng.toFixed(4)}</div>` : ''}
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn" style="flex:1;background:var(--brick);color:var(--on-accent);padding:10px 0;" onclick="saveAddressDraft()">&#10003; Save address</button>
+      <button class="btn" style="padding:10px 16px;border:1.5px solid var(--border-soft);background:none;color:var(--text);" onclick="cancelAddressForm()">Cancel</button>
+    </div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function onAddrStateChange(v){ addressDraft.state=v; addressDraft.district=''; addressDraft.town=''; renderAddressSection(); }
+function onAddrDistrictChange(v){ addressDraft.district=v; addressDraft.town=''; renderAddressSection(); }
+function onAddrTownChange(v){ addressDraft.town=v; renderAddressSection(); }
+
+function useLiveLocation(){
+  if(!navigator.geolocation){ addressDraft.locStatus='error'; renderAddressSection(); return; }
+  addressDraft.locStatus='loading'; renderAddressSection();
+  navigator.geolocation.getCurrentPosition(
+    pos=>{ addressDraft.coords={lat:pos.coords.latitude, lng:pos.coords.longitude}; addressDraft.locStatus='done'; renderAddressSection(); },
+    ()=>{ addressDraft.locStatus='error'; renderAddressSection(); },
+    {timeout:8000}
+  );
+}
+
+function saveAddressDraft(){
+  if(!(addressDraft.state && addressDraft.district && addressDraft.town && addressDraft.line.trim())) return;
+  const addr = {id:'a'+Date.now(), label:addressDraft.label.trim(), state:addressDraft.state, district:addressDraft.district, town:addressDraft.town, line:addressDraft.line.trim(), coords:addressDraft.coords};
+  const p = getProfile();
+  p.addresses = p.addresses || [];
+  p.addresses.unshift(addr);
+  p.selectedAddressId = addr.id;
+  setProfile(p);
+  addressFormOpen = false;
+  renderAddressSection();
+}
+
+renderAddressSection();
+</script>
+</body>
+</html>

@@ -1212,3 +1212,585 @@ button {
 
     white-space: nowrap;
 }
+
+/* =========================================================
+   ADMIN BOOKING STATUS CONTROL
+========================================================= */
+
+.admin-status-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.admin-status-label {
+    font-size: 10px;
+    line-height: 1;
+    font-weight: 800;
+    color: #64748b;
+    white-space: nowrap;
+}
+
+.admin-status-select-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.admin-status-select {
+    appearance: none;
+    -webkit-appearance: none;
+
+    min-width: 125px;
+    height: 38px;
+
+    padding: 0 34px 0 11px;
+
+    border: 1px solid #dbe2ea;
+    border-radius: 10px;
+
+    background-color: #ffffff;
+
+    color: #1e293b;
+
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 800;
+
+    line-height: 1;
+
+    cursor: pointer;
+
+    outline: none;
+
+    transition:
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        background-color 0.18s ease,
+        opacity 0.18s ease;
+}
+
+/* Dropdown arrow */
+
+.admin-status-select-wrap::after {
+    content: "▾";
+
+    position: absolute;
+
+    right: 11px;
+
+    top: 50%;
+
+    transform: translateY(-52%);
+
+    pointer-events: none;
+
+    font-size: 12px;
+    font-weight: 800;
+
+    color: #64748b;
+}
+
+/* Hover */
+
+.admin-status-select:hover {
+    border-color: #b9c4d2;
+    background: #f8fafc;
+}
+
+/* Focus */
+
+.admin-status-select:focus {
+    border-color: #64748b;
+
+    box-shadow:
+        0 0 0 3px rgba(100, 116, 139, 0.12);
+}
+
+/* Disabled while updating */
+
+.admin-status-select:disabled {
+    opacity: 0.55;
+    cursor: wait;
+    background: #f8fafc;
+}
+
+/* Loading */
+
+.admin-status-select[data-loading="true"] {
+    cursor: wait;
+}
+
+
+/* =========================================================
+   STATUS BADGE
+========================================================= */
+
+.status-badge {
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+
+    min-height: 28px;
+
+    padding: 5px 10px;
+
+    border-radius: 999px;
+
+    font-size: 10px;
+    font-weight: 800;
+
+    line-height: 1;
+
+    white-space: nowrap;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+
+    border-radius: 50%;
+
+    flex: 0 0 auto;
+}
+
+
+/* =========================================================
+   PENDING
+========================================================= */
+
+.status-pending {
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.status-pending .status-dot {
+    background: #f97316;
+}
+
+
+/* =========================================================
+   ACCEPTED
+========================================================= */
+
+.status-accepted {
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.status-accepted .status-dot {
+    background: #10b981;
+}
+
+
+/* =========================================================
+   REJECTED
+========================================================= */
+
+.status-rejected {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.status-rejected .status-dot {
+    background: #ef4444;
+}
+
+
+/* =========================================================
+   PROCESSING
+========================================================= */
+
+.status-processing {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.status-processing .status-dot {
+    background: #3b82f6;
+}
+
+
+/* =========================================================
+   COMPLETED
+========================================================= */
+
+.status-completed {
+    background: #f0fdf4;
+    color: #15803d;
+}
+
+.status-completed .status-dot {
+    background: #22c55e;
+}
+
+
+/* =========================================================
+   CANCELLED
+========================================================= */
+
+.status-cancelled {
+    background: #f8fafc;
+    color: #475569;
+}
+
+.status-cancelled .status-dot {
+    background: #64748b;
+}
+
+
+/* =========================================================
+   REQUEST CARD FOOTER
+========================================================= */
+
+.request-card-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    flex-wrap: wrap;
+}
+
+.created-time {
+    flex: 1 1 auto;
+    min-width: 120px;
+
+    font-size: 9px;
+    color: #94a3b8;
+}
+
+
+/* =========================================================
+   VIEW DETAILS BUTTON
+========================================================= */
+
+.view-details {
+    min-height: 38px;
+
+    padding: 0 12px;
+
+    border: 0;
+
+    border-radius: 9px;
+
+    background: #f1f5f9;
+
+    color: #334155;
+
+    font-family: inherit;
+
+    font-size: 10px;
+    font-weight: 800;
+
+    cursor: pointer;
+
+    white-space: nowrap;
+
+    transition:
+        background-color 0.18s ease,
+        transform 0.18s ease;
+}
+
+.view-details:hover {
+    background: #e2e8f0;
+}
+
+.view-details:active {
+    transform: scale(0.98);
+}
+
+
+/* =========================================================
+   LOCATION BUTTON
+========================================================= */
+
+.location-button {
+    width: 100%;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 8px;
+
+    margin-top: 10px;
+
+    padding: 9px 11px;
+
+    border: 1px solid #e2e8f0;
+
+    border-radius: 9px;
+
+    background: #f8fafc;
+
+    color: #334155;
+
+    font-family: inherit;
+
+    font-size: 10px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    text-align: left;
+
+    transition:
+        background-color 0.18s ease,
+        border-color 0.18s ease;
+}
+
+.location-button:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+
+.location-icon {
+    font-size: 15px;
+
+    flex: 0 0 auto;
+}
+
+.location-open {
+    margin-left: auto;
+
+    color: #2563eb;
+
+    font-size: 9px;
+    font-weight: 800;
+
+    white-space: nowrap;
+}
+
+
+/* =========================================================
+   NOTE BOX
+========================================================= */
+
+.note-box {
+    margin-top: 12px;
+
+    padding: 11px 12px;
+
+    border: 1px solid #e2e8f0;
+
+    border-radius: 10px;
+
+    background: #f8fafc;
+}
+
+.note-box-title {
+    font-size: 9px;
+
+    font-weight: 800;
+
+    color: #64748b;
+
+    text-transform: uppercase;
+
+    letter-spacing: 0.4px;
+}
+
+.note-box-text {
+    margin-top: 5px;
+
+    font-size: 11px;
+
+    line-height: 17px;
+
+    color: #334155;
+
+    word-break: break-word;
+}
+
+
+/* =========================================================
+   ADMIN STATUS SELECT — STATUS-SPECIFIC LOOK
+========================================================= */
+
+.admin-status-select[value="pending"] {
+    color: #c2410c;
+}
+
+.admin-status-select[value="accepted"] {
+    color: #047857;
+}
+
+.admin-status-select[value="rejected"] {
+    color: #b91c1c;
+}
+
+.admin-status-select[value="processing"] {
+    color: #1d4ed8;
+}
+
+.admin-status-select[value="completed"] {
+    color: #15803d;
+}
+
+.admin-status-select[value="cancelled"] {
+    color: #475569;
+}
+
+
+/* =========================================================
+   STATUS FILTERS
+========================================================= */
+
+.status-filter {
+    min-height: 36px;
+
+    padding: 0 12px;
+
+    border: 1px solid #dbe2ea;
+
+    border-radius: 9px;
+
+    background: #ffffff;
+
+    color: #475569;
+
+    font-family: inherit;
+
+    font-size: 10px;
+    font-weight: 800;
+
+    cursor: pointer;
+
+    white-space: nowrap;
+
+    transition:
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        color 0.18s ease;
+}
+
+.status-filter:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+.status-filter.active {
+    background: #1e293b;
+    border-color: #1e293b;
+    color: #ffffff;
+}
+
+
+/* =========================================================
+   RESPONSIVE — TABLET
+========================================================= */
+
+@media (max-width: 900px) {
+
+    .request-card-footer {
+        align-items: stretch;
+    }
+
+    .created-time {
+        flex: 1 1 100%;
+        min-width: 100%;
+    }
+
+    .admin-status-control {
+        flex: 1 1 auto;
+    }
+
+    .admin-status-select {
+        min-width: 120px;
+    }
+
+    .view-details {
+        flex: 0 0 auto;
+    }
+}
+
+
+/* =========================================================
+   RESPONSIVE — PHONE
+========================================================= */
+
+@media (max-width: 600px) {
+
+    .request-card-footer {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 9px;
+    }
+
+    .created-time {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .admin-status-control {
+        width: 100%;
+        display: flex;
+        align-items: center;
+    }
+
+    .admin-status-label {
+        flex: 0 0 auto;
+    }
+
+    .admin-status-select-wrap {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    .admin-status-select {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .view-details {
+        width: 100%;
+    }
+
+    .location-button {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .location-open {
+        margin-left: 0;
+        width: 100%;
+        padding-left: 23px;
+    }
+
+    .status-badge {
+        font-size: 9px;
+        padding: 5px 9px;
+    }
+}
+
+
+/* =========================================================
+   VERY SMALL PHONES
+========================================================= */
+
+@media (max-width: 380px) {
+
+    .admin-status-control {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 5px;
+    }
+
+    .admin-status-label {
+        font-size: 9px;
+    }
+
+    .admin-status-select {
+        height: 40px;
+        font-size: 10px;
+    }
+
+    .view-details {
+        min-height: 40px;
+        font-size: 10px;
+    }
+}

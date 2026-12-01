@@ -1466,22 +1466,13 @@ if (confirmButton) {
         };
 
 
-        console.log(
-          "BOOKING PAYLOAD:",
-          payload
-        );
+        //console.log( "BOOKING PAYLOAD:", payload);
 
 
-        console.log(
-          "BOOKING CLIENT:",
-          clientId
-        );
+       // console.log( "BOOKING CLIENT:", clientId);
 
 
-        console.log(
-          "BOOKING ADDRESS:",
-          address
-        );
+      //  console.log( "BOOKING ADDRESS:", address);
 
 
         // -------------------------------------------------
@@ -1503,10 +1494,7 @@ if (confirmButton) {
           );
 
 
-        console.log(
-          "BOOKING CREATED:",
-          result
-        );
+      //  console.log( "BOOKING CREATED:", result);
 
 
         // -------------------------------------------------

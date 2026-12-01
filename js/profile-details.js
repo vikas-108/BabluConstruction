@@ -60,13 +60,18 @@ function renderProfile(p) {
 
       <div class="meta">
         <span>⭐ ${p.experience || "—"} yrs</span>
-        <span>📍 ${p.location || ""}, ${p.state || ""}, ${p.district || ""}</span>
+        <span>💰 ${p.price ? `₹ ${p.price}` : "—"}</span>
+        <span>📍 ${p.location || ""}</span>
       </div>
+      <div class="meta">
+      <span>📍${p.state || ""}, ${p.district || ""}</span>
+      </div>
+       <div class="meta"><span>Team size: ${p.teamSize || ""}</span></div>
 
-      <div class="profile-actions">
+      <!--div class="profile-actions">
         <a href="tel:${p.phone}" class="btn call">📞 Call</a>
         <a href="https://wa.me/${p.phone.replace(/\D/g,"")}" target="_blank" class="btn whatsapp">🟢 WhatsApp</a>
-      </div>
+      </div-->
 
     </div>
   </section>

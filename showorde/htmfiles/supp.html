@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Share channels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../dist/showorde/cascfiles/sho.min.css">
+</head>
+<body>
+
+
+<header class="top">
+  <a class="back" href="#" id="backLink" aria-label="Back">&#8592; Back</a>
+  <h1 id="title">Share channels</h1>
+  <span class="spacer"></span>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ 1. all channels ============ -->
+  <section id="viewList">
+    <form class="card create" id="createForm" autocomplete="off">
+      <label for="newName">New channel</label>
+      <div class="row">
+        <input id="newName" type="text" maxlength="60" placeholder="Channel name, for example Site drawings" required>
+        <button class="btn btn-primary" id="createBtn" type="submit">Create</button>
+      </div>
+      <p class="error" id="createError" role="alert"></p>
+    </form>
+
+    <div id="channels" class="channels" aria-live="polite"></div>
+    <p class="empty" id="listEmpty" hidden>No channels yet. Create one above, then share it with people by phone number.</p>
+    <p class="notice" id="authNotice" hidden>Please sign in to the app first, then open this page again.</p>
+  </section>
+
+  <!-- ============ 2. inside a channel ============ -->
+  <section id="viewChannel" hidden>
+    <div class="banner" id="roleBanner" hidden></div>
+
+    <form class="card composer" id="composer" hidden>
+      <h2>Upload a PDF</h2>
+
+      <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
+      <label class="drop" id="drop" for="fileInput" tabindex="0">
+        <span class="drop-icon" aria-hidden="true">PDF</span>
+        <span class="drop-text"><b>Choose a PDF</b><small>or drop it here</small></span>
+      </label>
+
+      <div class="picked" id="picked" hidden>
+        <span class="drop-icon small" aria-hidden="true">PDF</span>
+        <div class="picked-info"><b id="pickedName"></b><small id="pickedSize"></small></div>
+        <button class="icon-btn" type="button" id="pickedClear" aria-label="Remove the chosen PDF">&#10005;</button>
+      </div>
+
+      <div class="field" id="levelField">
+        <label for="level">Compression</label>
+        <select id="level">
+          <option value="off">Off, keep the file as it is</option>
+          <option value="light">Light, best quality</option>
+          <option value="balanced" selected>Balanced, recommended</option>
+          <option value="strong">Strong, smallest file</option>
+        </select>
+        <p class="hint" id="levelHint"></p>
+      </div>
+
+      <div class="field">
+        <label for="note">Note (optional)</label>
+        <textarea id="note" rows="3" maxlength="2000" placeholder="Write something about this PDF..."></textarea>
+        <p class="counter"><span id="noteCount">0</span>/2000</p>
+      </div>
+
+      <div class="progress" id="progress" hidden>
+        <div class="bar"><i id="progressBar"></i></div>
+        <p id="progressText"></p>
+      </div>
+      <p class="error" id="composeError" role="alert"></p>
+      <button class="btn btn-primary btn-block" id="postBtn" type="submit" disabled>Post</button>
+    </form>
+
+    <p class="storage-note" id="storageNote">Everyone saves their own copy of each PDF on their device. The server copy is removed after everyone has saved it, or after a few days. Saved PDFs stay readable on that device.</p>
+
+    <div id="feed" class="feed" aria-live="polite"></div>
+    <p class="empty" id="feedEmpty" hidden>Nothing here yet.</p>
+    <button class="btn btn-block" id="moreBtn" type="button" hidden>Show older posts</button>
+  </section>
+</main>
+
+<!-- ============ share sheet ============ -->
+<dialog id="shareDlg" aria-labelledby="shareTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="shareTitle">Share channel</h2>
+      <button class="icon-btn" type="button" id="shareClose" aria-label="Close">&#10005;</button>
+    </div>
+
+    <form id="shareForm" autocomplete="off">
+      <label for="sharePhone">Phone number</label>
+      <div class="phone-row">
+        <select id="shareCode" aria-label="Country code">
+          <option value="+91">+91 India</option>
+          <option value="+1">+1 USA / Canada</option>
+          <option value="+44">+44 UK</option>
+          <option value="+971">+971 UAE</option>
+          <option value="+966">+966 Saudi Arabia</option>
+          <option value="+974">+974 Qatar</option>
+          <option value="+965">+965 Kuwait</option>
+          <option value="+968">+968 Oman</option>
+          <option value="+973">+973 Bahrain</option>
+          <option value="+977">+977 Nepal</option>
+          <option value="+880">+880 Bangladesh</option>
+          <option value="+94">+94 Sri Lanka</option>
+          <option value="+92">+92 Pakistan</option>
+          <option value="+65">+65 Singapore</option>
+          <option value="+60">+60 Malaysia</option>
+          <option value="+61">+61 Australia</option>
+        </select>
+        <input id="sharePhone" type="tel" inputmode="numeric" placeholder="Phone number">
+      </div>
+      <p class="hint" id="shareHint" aria-live="polite"></p>
+
+      <label for="shareAccess">Access</label>
+      <select id="shareAccess" class="full">
+        <option value="read">Read only: can open and read</option>
+        <option value="edit">Can upload: can also add PDFs and notes</option>
+      </select>
+
+      <button class="btn btn-primary btn-block" id="shareBtn" type="submit" disabled>Share</button>
+    </form>
+
+    <h3>People with access</h3>
+    <ul class="people" id="people"></ul>
+    <p class="empty" id="peopleEmpty" hidden>Not shared with anyone yet.</p>
+  </div>
+</dialog>
+
+<!-- ============ confirm ============ -->
+<dialog id="confirmDlg" aria-labelledby="confirmTitle">
+  <form method="dialog" class="sheet small">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmBody"></p>
+    <div class="row end">
+      <button type="button" class="btn" id="confirmCancel">Cancel</button>
+      <button type="submit" class="btn btn-danger" id="confirmOk" value="ok">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="../../dist/showorde/jasfies/pdtcompres.min.js"></script>
+<script src="../../dist/showorde/jasfies/,,.min.js"></script>
+</body>
+</html>

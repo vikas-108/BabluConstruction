@@ -1,6 +1,4 @@
 (() => {
-  //"use strict";
-  //const SERVER_BASE = 'http://localhost:5000';
   const SERVER_BASE = "https://api.buildskil.com";
   const API_BASE = `${SERVER_BASE}/api/live`;
   const AUTH_KEY = "cb_token";
@@ -271,68 +269,7 @@ function stopOwnerHeartbeat() {
     showToast('Unable to open full screen.');
   }
 }
-/** //buy sover of hull screen button
-async function toggleVideoFullscreen(targetId, videoId) {
-  const target = document.getElementById(targetId);
-  const video = document.getElementById(videoId);
 
-  if (!target || !video) {
-    console.error('[Fullscreen] Missing element:', { targetId, videoId });
-    showToast('Unable to find the shared video.');
-    return;
-  }
-
-  try {
-    // Exit fullscreen if already active.
-    if (
-      document.fullscreenElement ||
-      document.webkitFullscreenElement
-    ) {
-      if (document.exitFullscreen) {
-        await document.exitFullscreen();
-      } else if (document.webkitExitFullscreen) {
-        document.webkitExitFullscreen();
-      }
-      return;
-    }
-
-    // iOS Safari uses a native video fullscreen API.
-    if (typeof video.webkitEnterFullscreen === 'function') {
-      video.webkitEnterFullscreen();
-      return;
-    }
-
-    // Android Chrome and other browsers.
-    if (typeof target.requestFullscreen === 'function') {
-      await target.requestFullscreen();
-      return;
-    }
-
-    if (typeof video.requestFullscreen === 'function') {
-      await video.requestFullscreen();
-      return;
-    }
-
-    // Fallback for browsers without a fullscreen API.
-    target.classList.toggle('mobile-fullscreen');
-  } catch (error) {
-    console.error('[Fullscreen] Failed:', error);
-
-    // Try the video element if the container request failed.
-    try {
-      if (typeof video.requestFullscreen === 'function') {
-        await video.requestFullscreen();
-        return;
-      }
-
-      target.classList.toggle('mobile-fullscreen');
-    } catch (fallbackError) {
-      console.error('[Fullscreen] Fallback failed:', fallbackError);
-      showToast('Unable to open shared video full screen.');
-    }
-  }
-}
- */
 function getOwnerViewerTile(viewerSocketId) {
   const key = String(viewerSocketId);
 
@@ -1131,28 +1068,7 @@ clearOwnerViewerTiles();
     showToast(error?.message || 'Could not connect to this live stream.');
   }
 }
-/*
-  async function startViewing(sessionId, ownerName) {
-    if (isLiveOwner && sessionId === activeSessionId) {
-      showToast(
-        "You cannot watch your own camera as a shared stream on this screen.",
-      );
-      return;
-    }
-    await stopViewing(true);
-    try {
-      await ensureSocket();
-      viewingSessionId = sessionId;
-      setViewerUI(true, `Connecting to ${ownerName}…`);
-      els.remoteVideo.srcObject = null;
-      socket.emit("live:join", { sessionId });
-      showToast("Requesting authorized live stream…");
-    } catch (error) {
-      viewingSessionId = null;
-      setViewerUI(false);
-      showToast(error?.message || "Could not connect to this live stream.");
-    }
-  }*/
+
 
     async function offerToViewer(viewerSocketId, sessionId) {
   if (!localStream || !socket?.connected || sessionId !== activeSessionId) {
@@ -1227,51 +1143,6 @@ clearOwnerViewerTiles();
     showToast('Could not connect to the shared user.');
   }
 }
-/*
-  async function offerToViewer(viewerSocketId, sessionId) {
-    if (!localStream || !socket?.connected || sessionId !== activeSessionId)
-      return;
-    const existing = ownerPeers.get(viewerSocketId);
-    closePeer(existing);
-
-    const peer = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-    ownerPeers.set(viewerSocketId, peer);
-    localStream
-      .getTracks()
-      .forEach((track) => peer.addTrack(track, localStream));
-    peer.onicecandidate = (event) => {
-      if (event.candidate && socket?.connected) {
-        socket.emit("live:ice", {
-          sessionId,
-          to: viewerSocketId,
-          candidate: event.candidate,
-        });
-      }
-    };
-    peer.onconnectionstatechange = () => {
-      if (["failed", "closed", "disconnected"].includes(peer.connectionState)) {
-        // Keep disconnected peers available for a potential transient reconnect; remove failed/closed ones.
-        if (["failed", "closed"].includes(peer.connectionState)) {
-          closePeer(peer);
-          if (ownerPeers.get(viewerSocketId) === peer)
-            ownerPeers.delete(viewerSocketId);
-        }
-      }
-    };
-
-    try {
-      const offer = await peer.createOffer();
-      await peer.setLocalDescription(offer);
-      socket.emit("live:offer", {
-        sessionId,
-        to: viewerSocketId,
-        offer: peer.localDescription,
-      });
-    } catch (error) {
-      console.error("[Live] Offer failed:", error);
-      showToast("Could not connect to the viewer.");
-    }
-  }*/
 
     async function handleOffer(payload) {
   if (
@@ -1385,66 +1256,6 @@ clearOwnerViewerTiles();
     showToast('Could not open the shared live stream.');
   }
 }
- /* async function handleOffer(payload) {
-    if (
-      !payload ||
-      payload.sessionId !== viewingSessionId ||
-      !payload.offer ||
-      !payload.from
-    )
-      return;
-    try {
-      closePeer(viewerPeer);
-      viewerOwnerSocketId = payload.from;
-      viewerPeer = new RTCPeerConnection({ iceServers: ICE_SERVERS });
-      const thisPeer = viewerPeer;
-      thisPeer.ontrack = (event) => {
-        const stream = event.streams?.[0];
-        if (stream) {
-          els.remoteVideo.srcObject = stream;
-          els.remoteVideo.classList.add("visible");
-          els.remoteEmpty.hidden = true;
-          els.viewerLabel.textContent = "Connected · Live audio enabled";
-          const playAttempt = els.remoteVideo.play();
-          if (playAttempt?.catch)
-            playAttempt.catch(() =>
-              showToast("Tap Play on the video to enable audio."),
-            );
-        }
-      };
-      thisPeer.onicecandidate = (event) => {
-        if (event.candidate && socket?.connected) {
-          socket.emit("live:ice", {
-            sessionId: viewingSessionId,
-            to: viewerOwnerSocketId,
-            candidate: event.candidate,
-          });
-        }
-      };
-      thisPeer.onconnectionstatechange = () => {
-        if (thisPeer.connectionState === "connected") {
-          els.viewerLabel.textContent = "Connected · Live audio enabled";
-        } else if (
-          ["failed", "disconnected"].includes(thisPeer.connectionState)
-        ) {
-          els.viewerLabel.textContent = "Connection interrupted";
-        }
-      };
-      await thisPeer.setRemoteDescription(
-        new RTCSessionDescription(payload.offer),
-      );
-      const answer = await thisPeer.createAnswer();
-      await thisPeer.setLocalDescription(answer);
-      socket.emit("live:answer", {
-        sessionId: viewingSessionId,
-        to: viewerOwnerSocketId,
-        answer: thisPeer.localDescription,
-      });
-    } catch (error) {
-      console.error("[Live] Offer handling failed:", error);
-      showToast("Could not open the shared live stream.");
-    }
-  }*/
 
   async function handleAnswer(payload) {
     if (!payload?.from || !payload.answer || !payload.sessionId) return;
@@ -1510,20 +1321,7 @@ clearOwnerViewerTiles();
   setViewerUI(false);
   updateViewerMediaButtons();
 }
-  /*async function stopViewing(sendLeave = true) {
-    const leavingSessionId = viewingSessionId;
-    if (sendLeave && leavingSessionId && socket?.connected) {
-      socket.emit("live:leave", { sessionId: leavingSessionId });
-    }
-    closePeer(viewerPeer);
-    viewerPeer = null;
-    viewerOwnerSocketId = null;
-    viewingSessionId = null;
-    els.remoteVideo.pause();
-    els.remoteVideo.srcObject = null;
-    setViewerUI(false);
-  }
-*/
+
   function toggleMicrophone() {
     if (!localStream) return;
     isMicEnabled = !isMicEnabled;
@@ -1621,8 +1419,6 @@ function updateCameraSwitchButton() {
     cameraSwitchInProgress ||
     !supported;
 }
-
-
 //shared view 
 
 function updateViewerMediaButtons() {

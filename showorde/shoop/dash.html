@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard &middot; Site Supply</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../cascfiles/sho.css">
+</head>
+<body>
+<div id="header"></div>
+<div class="wrap">
+  <div class="dash-head">
+    <h2 style="margin:0;font-size:22px;">Dashboard</h2>
+    <button id="cart-btn" class="btn btn-dark" onclick="location.href='../shoop/cart.html'">Order list</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="grid" id="product-grid"></div>
+</div>
+<div id="bottomnav"></div>
+
+<script src="../jasfies/,,.js"></script>
+<script>
+ensureSeed();
+renderHeader('buyer');
+renderBottomNav('shop');
+
+let category = 'all';
+
+function renderChips(){
+  const chips = [{id:'all', label:'All'}, ...CATEGORIES];
+  qs('chips').innerHTML = chips.map(c=>`<button class="chip ${category===c.id?'active':''}" onclick="setCategory('${c.id}')">${c.label}</button>`).join('');
+}
+
+function renderGrid(){
+  const products = getProducts();
+  const list = category==='all' ? products : products.filter(p=>p.category===category);
+  const cart = getCart();
+  qs('product-grid').innerHTML = list.map(p=>{
+    const qty = cart[p.id]||0;
+    const photo = (p.images && p.images.length>0) ? `<img src="${p.images[0]}" alt="">` : categoryGlyph(p.category);
+    return `
+    <div class="card" onclick="location.href='../shoop/prodetail.html?id=${p.id}'">
+      <div class="card-photo">${photo}</div>
+      <div class="card-top">
+        <span class="cat-tag">${esc(p.category)}</span>
+        <span class="stock-tag" style="color:${p.stock<20?'var(--brick)':'var(--text-dim)'}">${p.stock} ${esc(p.unit.split(' ')[0])} in stock</span>
+      </div>
+      <div class="card-name">${esc(p.name)}</div>
+      <div class="card-supplier">${esc(supplierNameFrom(p.supplierId))}</div>
+      <div class="card-price"><span class="price-num">${inr(p.price)}</span><span class="price-unit">/ ${esc(p.unit)}</span></div>
+      <div class="min-order">Min. order ${p.minOrder} ${esc(p.unit)}</div>
+      <div class="card-foot">
+        <div class="stepper">
+          <button onclick="event.stopPropagation(); setQty('${p.id}', Math.max(0, ${qty}-1))">\u2212</button>
+          <span>${qty}</span>
+          <button onclick="event.stopPropagation(); setQty('${p.id}', ${qty}+1)">+</button>
+        </div>
+        ${qty===0
+          ? `<button class="btn btn-outline" onclick="event.stopPropagation(); setQty('${p.id}', ${p.minOrder})">Add</button>`
+          : `<span style="color:var(--green);font-weight:600;">&#10003;</span>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setCategory(c){ category=c; renderChips(); renderGrid(); }
+
+function setQty(pid, qty){
+  const cart = getCart();
+  cart[pid] = Math.max(0, qty);
+  setCart(cart);
+  renderGrid();
+  updateCartBtn();
+}
+
+function updateCartBtn(){
+  const c = cartCount();
+  qs('cart-btn').textContent = 'Order list' + (c>0?` (${c})`:'');
+}
+
+renderChips();
+renderGrid();
+updateCartBtn();
+</script>
+</body>
+</html>

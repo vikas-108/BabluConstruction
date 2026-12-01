@@ -17,8 +17,7 @@ let activeRequests = 0;
 
 const API_BASE = "https://api.buildskil.com/api/work"; // change if using domain
 const SERVER_BASE = "https://api.buildskil.com";
-//const API_BASE = "http://localhost:5000/api/work"; // change if using domain
-//const SERVER_BASE = "http://localhost:5000";
+
 function authHeaders(isFormData = false) {
 
   const headers = {

@@ -1,0 +1,747 @@
+//termschannel process and policy coe
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  Linking,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Alert,
+  Text,
+  View,
+} from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+const TERMS_API = 'https://api.buildskil.com/api/terms';
+const TERMS_TOKEN_KEY = 'cb_token';
+const LOGIN_USER_KEY = 'cb_login_user';
+const CURRENT_TERMS_VERSION = '2.0';
+const TERMS_URL = 'https://buildskil.com/terms.html';
+
+const PRIVACY_URL = 'https://buildskil.com/privacy.html';
+
+type TermsAcceptanceModalProps = {
+  onAccepted?: () => void;
+};
+async function clearBuildSkilSession() {
+  try {
+    await Promise.all([
+      AsyncStorage.removeItem(TERMS_TOKEN_KEY),
+      AsyncStorage.removeItem(LOGIN_USER_KEY),
+      AsyncStorage.removeItem('buildskil_terms_accepted_v1'),
+      AsyncStorage.removeItem('buildskil_login_user'),
+      AsyncStorage.removeItem('auth_token'),
+    ]);
+  } catch (error) {
+    console.error('CLEAR SESSION ERROR:', error);
+  }
+}
+
+/*
+ * ==========================================================
+ * JWT EXPIRY
+ * ==========================================================
+ */
+function getJwtExpiryMs(token: string | null): number | null {
+  try {
+    if (!token) {
+      return null;
+    }
+
+    const parts = token.split('.');
+
+    if (parts.length !== 3) {
+      return null;
+    }
+
+    const payloadBase64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+
+    const padded =
+      payloadBase64 + '='.repeat((4 - (payloadBase64.length % 4)) % 4);
+
+    const atobFn = (globalThis as any).atob;
+
+    if (typeof atobFn !== 'function') {
+      return null;
+    }
+
+    const json = atobFn(padded);
+
+    const payload = JSON.parse(json);
+
+    const exp = Number(payload?.exp);
+
+    if (!Number.isFinite(exp) || exp <= 0) {
+      return null;
+    }
+
+    return exp * 1000;
+  } catch {
+    return null;
+  }
+}
+async function termsApi(path: string, options: RequestInit = {}) {
+  const token = await AsyncStorage.getItem(TERMS_TOKEN_KEY);
+
+  if (!token) {
+    const error: any = new Error('Your login session has expired.');
+
+    error.status = 401;
+
+    throw error;
+  }
+
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+
+    ...((options.headers as Record<string, string>) || {}),
+
+    Authorization: `Bearer ${token}`,
+  };
+
+  if (options.body && !(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  const response = await fetch(`${TERMS_API}${path}`, {
+    ...options,
+    headers,
+  });
+
+  let data: any = null;
+
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const error: any = new Error(
+      data?.message || `Request failed (${response.status})`,
+    );
+
+    error.status = response.status;
+
+    throw error;
+  }
+
+  if (data?.success === false) {
+    const error: any = new Error(data?.message || 'Request failed.');
+
+    error.status = response.status;
+
+    throw error;
+  }
+
+  return data;
+}
+export function TermsAcceptanceModal({
+  onAccepted,
+}: TermsAcceptanceModalProps) {
+  const navigation = useNavigation<any>();
+
+  const [visible, setVisible] = useState(false);
+
+  const [checking, setChecking] = useState(true);
+
+  const [accepting, setAccepting] = useState(false);
+
+  /*
+   * ========================================================
+   * FORCE LOGOUT
+   * ========================================================
+   */
+
+  const logoutExpiredSession = useCallback(
+    async (reason = 'expired') => {
+      console.warn('BuildSkil session expired:', reason);
+
+      /*
+       * Clear token and login information.
+       */
+      await clearBuildSkilSession();
+
+      /*
+       * Immediately remove Terms modal state.
+       */
+      setVisible(false);
+
+      /*
+       * Reset navigation.
+       *
+       * User cannot press Back and return to
+       * the protected screen.
+       */
+      navigation.reset({
+        index: 0,
+        routes: [
+          {
+            name: 'Login',
+          },
+        ],
+      });
+    },
+    [navigation],
+  );
+
+  /*
+   * ========================================================
+   * CHECK TERMS + SESSION
+   * ========================================================
+   */
+
+  useEffect(() => {
+    let mounted = true;
+
+    const checkTerms = async () => {
+      try {
+        const token = await AsyncStorage.getItem(TERMS_TOKEN_KEY);
+
+        /*
+         * No token = logged out.
+         */
+        if (!token) {
+          await logoutExpiredSession('missing_token');
+
+          return;
+        }
+
+        /*
+         * Check JWT expiry locally first.
+         */
+        const expiresAt = getJwtExpiryMs(token);
+
+        if (expiresAt !== null && expiresAt <= Date.now()) {
+          await logoutExpiredSession('expired');
+
+          return;
+        }
+
+        /*
+         * Verify session with backend.
+         */
+        const result = await termsApi('/status');
+
+        /*
+         * Component could have
+         * unmounted while request ran.
+         */
+        if (!mounted) {
+          return;
+        }
+
+        const accepted = result?.data?.termsAccepted === true;
+
+        const acceptedVersion = String(result?.data?.termsVersion || '').trim();
+
+        const needsAcceptance =
+          !accepted || acceptedVersion !== CURRENT_TERMS_VERSION;
+
+        setVisible(needsAcceptance);
+      } catch (error: any) {
+        console.error('TERMS STATUS ERROR:', error);
+
+        /*
+         * VERY IMPORTANT:
+         *
+         * 401 means token is expired /
+         * invalid.
+         *
+         * DO NOT SHOW TERMS.
+         */
+        if (error?.status === 401) {
+          await logoutExpiredSession('expired');
+
+          return;
+        }
+
+        /*
+         * Network/server problem that
+         * is NOT an auth failure.
+         *
+         * We can require terms here.
+         */
+        if (mounted) {
+          setVisible(true);
+        }
+      } finally {
+        if (mounted) {
+          setChecking(false);
+        }
+      }
+    };
+
+    void checkTerms();
+
+    return () => {
+      mounted = false;
+    };
+  }, [logoutExpiredSession]);
+
+  /*
+   * ========================================================
+   * AUTOMATIC JWT EXPIRY TIMER
+   * ========================================================
+   */
+
+  useEffect(() => {
+    let expiryTimer: ReturnType<typeof setTimeout> | null = null;
+
+    let intervalTimer: ReturnType<typeof setInterval> | null = null;
+
+    const setupExpiryWatcher = async () => {
+      const token = await AsyncStorage.getItem(TERMS_TOKEN_KEY);
+
+      if (!token) {
+        return;
+      }
+
+      const expiresAt = getJwtExpiryMs(token);
+
+      /*
+       * Exact local timer
+       */
+      if (expiresAt !== null) {
+        const remaining = expiresAt - Date.now();
+
+        if (remaining <= 0) {
+          await logoutExpiredSession('expired');
+
+          return;
+        }
+
+        expiryTimer = setTimeout(() => {
+          void logoutExpiredSession('expired');
+        }, remaining);
+      }
+
+      /*
+       * Backend fallback check.
+       *
+       * This also catches invalidated/revoked
+       * tokens even before the exp time.
+       */
+      intervalTimer = setInterval(async () => {
+        try {
+          const currentToken = await AsyncStorage.getItem(TERMS_TOKEN_KEY);
+
+          if (!currentToken) {
+            await logoutExpiredSession('missing_token');
+
+            return;
+          }
+
+          const currentExpiry = getJwtExpiryMs(currentToken);
+
+          if (currentExpiry !== null && currentExpiry <= Date.now()) {
+            await logoutExpiredSession('expired');
+
+            return;
+          }
+
+          /*
+           * Ask backend.
+           */
+          await termsApi('/status');
+        } catch (error: any) {
+          if (error?.status === 401) {
+            await logoutExpiredSession('expired');
+          }
+        }
+      }, 30000);
+    };
+
+    void setupExpiryWatcher();
+
+    return () => {
+      if (expiryTimer) {
+        clearTimeout(expiryTimer);
+      }
+
+      if (intervalTimer) {
+        clearInterval(intervalTimer);
+      }
+    };
+  }, [logoutExpiredSession]);
+
+  /*
+   * ========================================================
+   * OPEN URL
+   * ========================================================
+   */
+
+  const openUrl = useCallback(async (url: string) => {
+    try {
+      const supported = await Linking.canOpenURL(url);
+
+      if (!supported) {
+        console.log('URL cannot be opened:', url);
+
+        return;
+      }
+
+      await Linking.openURL(url);
+    } catch (error) {
+      console.error('OPEN TERMS URL ERROR:', error);
+    }
+  }, []);
+
+  /*
+   * ========================================================
+   * ACCEPT TERMS
+   * ========================================================
+   */
+
+  const acceptTerms = useCallback(async () => {
+    if (accepting) {
+      return;
+    }
+
+    try {
+      setAccepting(true);
+
+      const result = await termsApi('/accept', {
+        method: 'PATCH',
+
+        body: JSON.stringify({
+          termsVersion: CURRENT_TERMS_VERSION,
+        }),
+      });
+
+      if (result?.success !== true || result?.data?.termsAccepted !== true) {
+        throw new Error('Terms acceptance was not saved.');
+      }
+
+      setVisible(false);
+
+      onAccepted?.();
+    } catch (error: any) {
+      console.error('ACCEPT TERMS ERROR:', error);
+
+      /*
+       * If token expired while user
+       * was accepting, logout immediately.
+       */
+      if (error?.status === 401) {
+        await logoutExpiredSession('expired');
+
+        return;
+      }
+
+      Alert.alert(
+        'Could not continue',
+        error?.message ||
+          'Your terms acceptance could not be saved. Please try again.',
+      );
+    } finally {
+      setAccepting(false);
+    }
+  }, [accepting, onAccepted, logoutExpiredSession]);
+
+  /*
+   * ========================================================
+   * CHECKING
+   * ========================================================
+   */
+
+  if (checking) {
+    return null;
+  }
+
+  /*
+   * ========================================================
+   * MODAL
+   * ========================================================
+   */
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      onRequestClose={() => {
+        /*
+         * Do not close normal Terms modal.
+         *
+         * Expired session is handled separately
+         * and navigates to Login.
+         */
+      }}
+    >
+      <View style={styles.modalRoot}>
+        <View style={styles.overlay} />
+
+        <View style={styles.modalCard}>
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>Welcome to Platform</Text>
+
+            <Text style={styles.headerSubtitle}>
+              Reads the following before continuing.
+            </Text>
+          </View>
+
+          <View style={styles.body}>
+            <Text style={styles.description}>
+              By using Platform, you agree to our Terms & Conditions and Privacy
+              Policy. Please review them before continuing.
+            </Text>
+
+            <Pressable
+              style={styles.linkButton}
+              onPress={() => void openUrl(TERMS_URL)}
+            >
+              <View style={styles.linkIcon}>
+                <Text style={styles.linkIconText}>📄</Text>
+              </View>
+
+              <View style={styles.linkContent}>
+                <Text style={styles.linkTitle}>Terms & Conditions</Text>
+
+                <Text style={styles.linkSubtitle}>
+                  Read Platform terms of use
+                </Text>
+              </View>
+
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.linkButton}
+              onPress={() => void openUrl(PRIVACY_URL)}
+            >
+              <View style={styles.linkIcon}>
+                <Text style={styles.linkIconText}>🔐</Text>
+              </View>
+
+              <View style={styles.linkContent}>
+                <Text style={styles.linkTitle}>Privacy Policy</Text>
+
+                <Text style={styles.linkSubtitle}>
+                  See how the platform handles your data
+                </Text>
+              </View>
+
+              <Text style={styles.arrow}>›</Text>
+            </Pressable>
+
+            <Pressable
+              disabled={accepting}
+              style={[styles.checkRow, accepting && styles.disabled]}
+              onPress={() => void acceptTerms()}
+            >
+              <View
+                style={[styles.checkbox, accepting && styles.checkboxDisabled]}
+              >
+                {accepting ? (
+                  <Text style={styles.checkMark}>…</Text>
+                ) : (
+                  <Text style={styles.checkboxEmpty} />
+                )}
+              </View>
+
+              <Text style={styles.checkText}>
+                I have read and agree to the{' '}
+                <Text
+                  style={styles.inlineLink}
+                  onPress={() => void openUrl(TERMS_URL)}
+                >
+                  Terms & Conditions
+                </Text>{' '}
+                and{' '}
+                <Text
+                  style={styles.inlineLink}
+                  onPress={() => void openUrl(PRIVACY_URL)}
+                >
+                  Privacy Policy
+                </Text>
+                .
+              </Text>
+            </Pressable>
+
+            <Text style={styles.note}>
+              Checking the box accepts the agreement and closes this message.
+            </Text>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  modalRoot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+
+  overlay: {
+    //...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(15, 23, 42, 0.68)',
+  },
+
+  modalCard: {
+    width: '100%',
+    maxWidth: 520,
+    maxHeight: '88%',
+    borderRadius: 20,
+    backgroundColor: '#fff',
+    overflow: 'hidden',
+    elevation: 12,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    shadowOffset: {
+      width: 0,
+      height: 8,
+    },
+  },
+
+  header: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2e8f0',
+  },
+
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#0f172a',
+  },
+
+  headerSubtitle: {
+    marginTop: 5,
+    fontSize: 11,
+    lineHeight: 17,
+    color: '#64748b',
+  },
+
+  body: {
+    padding: 18,
+  },
+
+  description: {
+    fontSize: 12,
+    lineHeight: 19,
+    color: '#475569',
+    marginBottom: 14,
+  },
+
+  linkButton: {
+    minHeight: 58,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: '#dbeafe',
+    borderRadius: 12,
+    backgroundColor: '#f8fbff',
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 9,
+  },
+
+  linkIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: '#dbeafe',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  linkIconText: {
+    fontSize: 18,
+  },
+
+  linkContent: {
+    flex: 1,
+    minWidth: 0,
+    marginLeft: 10,
+  },
+
+  linkTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#1d4ed8',
+  },
+
+  linkSubtitle: {
+    marginTop: 2,
+    fontSize: 9,
+    color: '#64748b',
+  },
+
+  arrow: {
+    marginLeft: 8,
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#2563eb',
+  },
+
+  checkRow: {
+    marginTop: 8,
+    padding: 13,
+    borderWidth: 1,
+    borderColor: '#dbe2ea',
+    borderRadius: 12,
+    backgroundColor: '#f8fafc',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+
+  checkbox: {
+    width: 22,
+    height: 22,
+    marginTop: 1,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: '#94a3b8',
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  checkboxDisabled: {
+    backgroundColor: '#e2e8f0',
+  },
+
+  checkboxEmpty: {
+    width: 1,
+    height: 1,
+  },
+
+  checkMark: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#2563eb',
+  },
+
+  checkText: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 11,
+    lineHeight: 18,
+    color: '#334155',
+  },
+
+  inlineLink: {
+    color: '#2563eb',
+    fontWeight: '800',
+  },
+
+  note: {
+    marginTop: 10,
+    fontSize: 9,
+    lineHeight: 14,
+    textAlign: 'center',
+    color: '#94a3b8',
+  },
+
+  disabled: {
+    opacity: 0.6,
+  },
+});

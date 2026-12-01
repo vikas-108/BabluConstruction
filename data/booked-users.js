@@ -98,6 +98,7 @@ function statusLabel(status) {
       rejected: "Rejected",
       cancelled: "Cancelled",
       pending: "Pending",
+      processing:"Processing",
       completed: "Completed",
     }[status] ||
     "Pending"

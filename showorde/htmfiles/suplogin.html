@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supplier desk login &middot; Site Supply</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../cascfiles/sho.css">
+</head>
+<body>
+<div id="header"></div>
+<div class="wrap">
+  <div class="gate" id="gate"></div>
+</div>
+
+<script src="../jasfies/,,.js"></script>
+<script>
+ensureSeed();
+renderHeader('supplier');
+if(getActiveSupplierId()){ location.href='../htmfiles/supp.html'; }
+
+let mode = 'login';
+let um = '';
+let businessName = '';
+let error = '';
+let generated = null;
+
+function render(){
+  let inner = '';
+  if(mode==='login'){
+    inner = `
+      <h2>Enter your Udyog Number</h2>
+      <p>Your UM identifies your business on the supplier desk.</p>
+      <input class="field" id="um-input" style="text-align:center;font-family:'Oswald',sans-serif;font-size:16px;letter-spacing:1px;" placeholder="UM1001">
+      ${error ? `<div class="err">${esc(error)}</div>` : ''}
+      <button class="btn" style="width:100%;margin-top:14px;background:var(--brick);color:var(--on-accent);padding:12px 0;font-size:14px;" onclick="verify()">Continue</button>
+      <button class="btn-ghost-link" style="color:var(--steel);margin-top:14px;" onclick="mode='new'; error=''; render();">New supplier? Generate a Udyog Number</button>
+    `;
+  }else if(mode==='new'){
+    inner = `
+      <h2>Register your business</h2>
+      <p>We'll generate a Udyog Number for your supplier account.</p>
+      <input class="field" id="biz-input" placeholder="Business name">
+      <button class="btn" id="gen-btn" style="width:100%;margin-top:14px;padding:12px 0;font-size:14px;" onclick="generate()">Generate Udyog Number</button>
+      <button class="btn-ghost-link" style="color:var(--steel);margin-top:14px;" onclick="mode='login'; render();">Already have a UM? Log in</button>
+    `;
+  }else if(mode==='generated'){
+    inner = `
+      <h2 style="font-size:20px;">Your Udyog Number</h2>
+      <div class="um-box">${esc(generated.udyogNumber)}</div>
+      <p>Save this number &mdash; you'll use it to log in to the supplier desk next time.</p>
+      <button class="btn" style="width:100%;background:var(--border);color:var(--bg);padding:12px 0;font-size:14px;" onclick="continueIn()">Continue to dashboard</button>
+    `;
+  }
+  qs('gate').innerHTML = `<div class="gate-icon">&#128273;</div>${inner}`;
+
+  if(mode==='login'){
+    qs('um-input').value = um;
+    qs('um-input').oninput = function(){ um=this.value; error=''; };
+  }
+  if(mode==='new'){
+    qs('biz-input').value = businessName;
+    qs('biz-input').oninput = function(){ businessName=this.value; updateGenBtn(); };
+    updateGenBtn();
+  }
+}
+
+function updateGenBtn(){
+  const btn = qs('gen-btn'); if(!btn) return;
+  const ok = businessName.trim().length>0;
+  btn.style.background = ok ? 'var(--brick)' : 'var(--line)';
+  btn.style.color = ok ? 'var(--on-accent)' : 'var(--text-dim)';
+}
+
+function verify(){
+  if(!um.trim()){ error='Enter your Udyog Number.'; render(); return; }
+  const found = getSuppliers().find(s=>s.udyogNumber.toLowerCase()===um.trim().toLowerCase());
+  if(found){
+    setActiveSupplierId(found.id);
+    location.href = '../htmfiles/supp.html';
+  }else{
+    error = 'No supplier found with that Udyog Number.';
+    render();
+  }
+}
+
+function generate(){
+  if(!businessName.trim()) return;
+  const udyogNumber = nextUdyogNumber();
+  const id = 's' + Date.now();
+  const suppliers = getSuppliers();
+  suppliers.push({id, name: businessName.trim(), udyogNumber});
+  setSuppliers(suppliers);
+  generated = {id, name: businessName.trim(), udyogNumber};
+  mode = 'generated';
+  render();
+}
+
+function continueIn(){
+  setActiveSupplierId(generated.id);
+  location.href = '../htmfiles/supp.html';
+}
+
+render();
+</script>
+</body>
+</html>
