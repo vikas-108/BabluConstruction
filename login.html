@@ -4,7 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Login • BUILDSKIL108</title>
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#111827" />
     <link rel="stylesheet" href="dist/css/login.min.css" />
   </head>
   <body>
@@ -91,7 +94,7 @@
         <div id="otpBox" style="display: none; margin-top: 15px">
           <input type="text" id="otpInput" placeholder="Enter OTP from email" />
           <button type="button" id="verifyOtpBtn" class="loading-btn">
-            <span class="btn-text">verifing</span>
+            <span class="btn-text">verifying</span>
     <span class="btn-loader"></span>
           </button>
         </div>
@@ -113,5 +116,6 @@
     </div>
     <script src="/dist/data/auth-session.min.js"></script>
     <script src="/dist/login.min.js"></script>
+    <script src="dist/js/pwa.min.js" defer></script>
   </body>
 </html>
