@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login Activity — BuildSkil</title>
+    <link rel="icon" type="image/png" href="../favicon.png" />
+    <link rel="stylesheet" href="../dist/css/login-activity.min.css" />
+    <script>
+      document.documentElement.style.visibility = "hidden";
+    </script>
+    <script src="../dist/js/auth-guard.min.js"></script>
+  </head>
+  <body>
+    <header class="activity-header">
+      <div class="header-inner">
+        <button
+          type="button"
+          id="backBtn"
+          class="icon-btn"
+          aria-label="Back to account"
+        >
+          ←
+        </button>
+        <div class="header-title">
+          <h1>Login Activity</h1>
+          <p>Devices, browsers, login &amp; logout history</p>
+        </div>
+        <button
+          type="button"
+          id="refreshBtn"
+          class="icon-btn"
+          aria-label="Refresh login activity"
+          title="Refresh"
+        >
+          ↻
+        </button>
+      </div>
+    </header>
+
+    <main class="page">
+      <!-- SUMMARY -->
+      <section class="summary-grid" aria-label="Login summary">
+        <article class="summary-card active-card">
+          <span class="summary-label">Total Active Logins</span>
+          <strong class="summary-value" id="activeCount">0</strong>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Logged Out</span>
+          <strong class="summary-value" id="loggedOutCount">0</strong>
+        </article>
+        <article class="summary-card">
+          <span class="summary-label">Total Recorded</span>
+          <strong class="summary-value" id="totalCount">0</strong>
+        </article>
+      </section>
+
+      <!-- CONTROLS -->
+      <section class="controls-bar">
+        <div class="filter-tabs" role="tablist" aria-label="Filter logins">
+          <button
+            type="button"
+            class="filter-tab active"
+            data-filter="all"
+            role="tab"
+          >
+            All
+          </button>
+          <button
+            type="button"
+            class="filter-tab"
+            data-filter="active"
+            role="tab"
+          >
+            Active
+          </button>
+          <button
+            type="button"
+            class="filter-tab"
+            data-filter="inactive"
+            role="tab"
+          >
+            Logged Out
+          </button>
+        </div>
+
+        <button
+          type="button"
+          id="logoutAllBtn"
+          class="logout-all-btn"
+          disabled
+        >
+          Logout All Devices
+        </button>
+      </section>
+
+      <!-- STATES -->
+      <div id="loadingState" class="state-box">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2>Loading login activity...</h2>
+        <p>Fetching your active devices and login history.</p>
+      </div>
+
+      <div id="errorState" class="state-box error" hidden>
+        <h2>Unable to load login activity</h2>
+        <p id="errorMessage">Please try again in a moment.</p>
+        <button type="button" id="retryBtn" class="retry-btn">Try Again</button>
+      </div>
+
+      <div id="emptyState" class="state-box" hidden>
+        <h2>No login records found</h2>
+        <p>No sessions match the selected filter.</p>
+      </div>
+
+      <!-- SESSION LIST -->
+      <section
+        id="sessionsList"
+        class="sessions-list"
+        aria-live="polite"
+        hidden
+      ></section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="../dist/data/auth-session.min.js"></script>
+    <script src="../dist/js/login-activity.min.js"></script>
+  </body>
+</html>
