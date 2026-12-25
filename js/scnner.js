@@ -29,6 +29,8 @@ const DB_VERSION = 1;
 const PROJECT_STORE = "projects";
 
 const MEDIA_CACHE = "buildskil-project-media-v1";
+const MEDIA_META_PREFIX = "buildskil_project_media_meta_v1_";
+let activeLocalObjectUrls = [];
 
 const MAX_IMAGE_MB = 10;
 
@@ -681,6 +683,7 @@ async function openProject(project) {
 ============================================================ */
 
 function closeProject() {
+  revokeLocalMediaUrls();
   selectedProject = null;
 
   mediaPage.classList.add("hidden");
@@ -1009,6 +1012,20 @@ async function uploadSelectedFiles() {
       if (!response.ok) {
         throw new Error(data?.message || `Upload failed (${response.status})`);
       }
+
+      if (data?.data) {
+        await cacheUploadedMedia(
+          selectedProject._id,
+          {
+            ...data.data,
+            fileName: data.data.fileName || item.originalFile?.name || item.file?.name || "Project media",
+            mimeType: data.data.mimeType || item.file?.type || "",
+            size: data.data.size || item.file?.size || 0,
+            comment: item.comment || "",
+          },
+          item.file,
+        );
+      }
     }
 
     selectedFiles.forEach((item) => {
@@ -1045,10 +1062,12 @@ async function loadProjectMedia() {
   }
 
   const token = getToken();
+  const projectId = selectedProject._id;
+  const cached = await getCachedProjectMedia(projectId);
 
   try {
     const response = await fetch(
-      `${API_BASE}/construction-media/projects/${encodeURIComponent(selectedProject._id)}/media`,
+      `${API_BASE}/construction-media/projects/${encodeURIComponent(projectId)}/media`,
       {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -1062,18 +1081,33 @@ async function loadProjectMedia() {
       throw new Error(data?.message || "Could not load media.");
     }
 
-    projectMedia = Array.isArray(data.data) ? data.data : [];
+    const onlineMedia = Array.isArray(data.data) ? data.data : [];
+
+    // Merge live server items with locally persisted items
+    // so media deleted from DB/Cloudinary after expiry stays visible.
+    projectMedia = mergeMediaLists(onlineMedia, cached);
 
     renderMedia();
 
-    // Cache every online media item
-    for (const media of projectMedia) {
-      await cacheSingleMedia(media, true);
+    // Silently cache any online media items not already saved locally.
+    const cachedIds = new Set(cached.map((item) => String(item._id || item.id)));
+    const toCache = onlineMedia.filter((media) => {
+      const id = String(media._id || media.id || "");
+      return id && !cachedIds.has(id);
+    });
+
+    if (toCache.length) {
+      cacheProjectMedia(toCache, projectId).then(async () => {
+        if (selectedProject?._id !== projectId) {
+          return;
+        }
+        const refreshedCached = await getCachedProjectMedia(projectId);
+        projectMedia = mergeMediaLists(onlineMedia, refreshedCached);
+        renderMedia();
+      });
     }
   } catch (error) {
     console.error("LOAD MEDIA ERROR:", error);
-
-    const cached = await getCachedProjectMedia();
 
     if (cached.length) {
       projectMedia = cached;
@@ -1224,7 +1258,7 @@ function renderMedia() {
                     ${
                       item.localCached
                         ? `<span class="offline-badge">
-                                Offline
+                                ${item.expiredOnServer ? "On Device" : "Saved"}
                                </span>`
                         : ""
                     }
@@ -1331,18 +1365,127 @@ function detectMediaType(url) {
    CACHE MEDIA
 ============================================================ */
 
-async function cacheSingleMedia(item) {
+function revokeLocalMediaUrls() {
+  activeLocalObjectUrls.forEach((url) => {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {}
+  });
+  activeLocalObjectUrls = [];
+}
+
+function getMediaMetaStorageKey(projectId) {
+  return `${MEDIA_META_PREFIX}${projectId}`;
+}
+
+function getMediaMetaMap(projectId) {
+  if (!projectId) {
+    return {};
+  }
+  try {
+    const raw = localStorage.getItem(getMediaMetaStorageKey(projectId));
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function setMediaMetaMap(projectId, map) {
+  if (!projectId) {
+    return;
+  }
+  try {
+    localStorage.setItem(getMediaMetaStorageKey(projectId), JSON.stringify(map));
+  } catch (error) {
+    console.warn("SAVE MEDIA META ERROR:", error);
+  }
+}
+
+function buildMediaMetaRecord(projectId, item, mimeTypeFallback) {
+  const id = String(item._id || item.id || "");
+  return {
+    _id: id,
+    id,
+    project: String(item.project || projectId),
+    fileName: item.fileName || item.name || "Project media",
+    mediaType:
+      item.mediaType ||
+      item.type ||
+      (String(mimeTypeFallback || "").startsWith("video/") ? "video" : detectMediaType(item.url)),
+    mimeType: item.mimeType || mimeTypeFallback || "",
+    size: Number(item.size || 0),
+    comment: item.comment || "",
+    uploaderPhone: item.uploaderPhone || item.uploadedBy?.phone || "—",
+    uploaderName: item.uploaderName || item.uploadedBy?.name || "",
+    uploadedAt: item.uploadedAt || item.createdAt || new Date().toISOString(),
+    expiresAt: item.expiresAt || null,
+    savedAt: new Date().toISOString(),
+  };
+}
+
+function saveMediaMeta(projectId, item, mimeTypeFallback) {
+  const id = String(item._id || item.id || "");
+  if (!projectId || !id) {
+    return;
+  }
+  const map = getMediaMetaMap(projectId);
+  map[id] = buildMediaMetaRecord(projectId, item, mimeTypeFallback);
+  setMediaMetaMap(projectId, map);
+}
+
+function removeMediaMeta(projectId, mediaId) {
+  if (!projectId || !mediaId) {
+    return;
+  }
+  const map = getMediaMetaMap(projectId);
+  if (Object.prototype.hasOwnProperty.call(map, String(mediaId))) {
+    delete map[String(mediaId)];
+    setMediaMetaMap(projectId, map);
+  }
+}
+
+async function cacheUploadedMedia(projectId, item, fileBlob) {
+  try {
+    const id = String(item._id || item.id || "");
+    if (!projectId || !id || !fileBlob) {
+      return;
+    }
+
+    const cache = await caches.open(MEDIA_CACHE);
+    const cacheKey = `/buildskil-local/${projectId}/${id}`;
+    const response = new Response(fileBlob, {
+      headers: {
+        "Content-Type": fileBlob.type || item.mimeType || "application/octet-stream",
+      },
+    });
+
+    await cache.put(cacheKey, response);
+    saveMediaMeta(projectId, item, fileBlob.type);
+  } catch (error) {
+    console.warn("CACHE UPLOADED MEDIA ERROR:", error);
+  }
+}
+
+async function cacheSingleMedia(item, silent = false) {
   try {
     if (!selectedProject?._id) {
       throw new Error("Project ID is missing.");
     }
 
-    const url = item.url || item.secure_url || item.media;
-
-    const id = item._id || item.id;
+    const projectId = selectedProject._id;
+    const url = item.remoteUrl || item.url || item.secure_url || item.media;
+    const id = String(item._id || item.id || "");
 
     if (!url || !id) {
       throw new Error("Media information is missing.");
+    }
+
+    if (item.expiredOnServer && item.localCached) {
+      if (!silent) {
+        showToast("Already saved on this device.");
+      }
+      return;
     }
 
     const response = await fetch(url);
@@ -1351,30 +1494,38 @@ async function cacheSingleMedia(item) {
       throw new Error("Unable to download media.");
     }
 
+    const contentType = response.headers.get("content-type") || item.mimeType || "";
     const cache = await caches.open(MEDIA_CACHE);
-
-    const cacheKey = `/buildskil-local/${selectedProject._id}/${id}`;
+    const cacheKey = `/buildskil-local/${projectId}/${id}`;
 
     await cache.put(cacheKey, response.clone());
+    saveMediaMeta(projectId, item, contentType);
 
     item.localCached = true;
 
-    renderMedia();
-
-    showToast("Media saved on this device.");
+    if (!silent) {
+      renderMedia();
+      showToast("Media saved on this device.");
+    }
   } catch (error) {
     console.error("CACHE ERROR:", error);
 
-    showToast(error.message || "Could not save local copy.");
+    if (!silent) {
+      showToast(error.message || "Could not save local copy.");
+    }
   }
 }
 
-async function cacheProjectMedia(list) {
+async function cacheProjectMedia(list, projectIdOverride) {
+  const projectId = projectIdOverride || selectedProject?._id;
+  if (!projectId) {
+    return;
+  }
+
   for (const item of list) {
     try {
       const url = item.url || item.secure_url || item.media;
-
-      const id = item._id || item.id;
+      const id = String(item._id || item.id || "");
 
       if (!url || !id) {
         continue;
@@ -1386,30 +1537,99 @@ async function cacheProjectMedia(list) {
         continue;
       }
 
+      const contentType = response.headers.get("content-type") || item.mimeType || "";
       const cache = await caches.open(MEDIA_CACHE);
-
-      const cacheKey = `/buildskil-local/${selectedProject._id}/${id}`;
+      const cacheKey = `/buildskil-local/${projectId}/${id}`;
 
       await cache.put(cacheKey, response);
+      saveMediaMeta(projectId, item, contentType);
     } catch (error) {
       console.warn("CACHE PROJECT MEDIA ERROR:", error);
     }
   }
 }
 
+async function removeCachedMedia(projectId, mediaId) {
+  try {
+    if (!projectId || !mediaId) {
+      return;
+    }
+    const cache = await caches.open(MEDIA_CACHE);
+    const cacheKey = `/buildskil-local/${projectId}/${mediaId}`;
+    await cache.delete(cacheKey);
+    removeMediaMeta(projectId, mediaId);
+  } catch (error) {
+    console.warn("REMOVE CACHED MEDIA ERROR:", error);
+  }
+}
+
+function mergeMediaLists(onlineMedia, cachedMedia) {
+  const cachedById = new Map();
+  (cachedMedia || []).forEach((item) => {
+    const id = String(item._id || item.id || "");
+    if (id) {
+      cachedById.set(id, item);
+    }
+  });
+
+  const seenIds = new Set();
+  const merged = [];
+
+  (onlineMedia || []).forEach((item) => {
+    const id = String(item._id || item.id || "");
+    if (id) {
+      seenIds.add(id);
+    }
+    const localMatch = cachedById.get(id);
+    merged.push({
+      ...item,
+      // Prefer local blob URL if already cached so images render even right after expiry.
+      remoteUrl: item.url || item.secure_url || item.media || "",
+      url: localMatch?.url || item.url || item.secure_url || item.media,
+      localCached: Boolean(localMatch),
+      expiredOnServer: false,
+    });
+  });
+
+  // Preserve locally cached items that are no longer returned by DB/Cloudinary.
+  (cachedMedia || []).forEach((item) => {
+    const id = String(item._id || item.id || "");
+    if (id && !seenIds.has(id)) {
+      merged.push({
+        ...item,
+        localCached: true,
+        expiredOnServer: true,
+      });
+    }
+  });
+
+  merged.sort((a, b) => {
+    const ta = new Date(a.uploadedAt || a.createdAt || a.savedAt || 0).getTime() || 0;
+    const tb = new Date(b.uploadedAt || b.createdAt || b.savedAt || 0).getTime() || 0;
+    return tb - ta;
+  });
+
+  return merged;
+}
+
 /* ============================================================
    READ LOCAL MEDIA
 ============================================================ */
 
-async function getCachedProjectMedia() {
+async function getCachedProjectMedia(projectIdOverride) {
   const result = [];
+  const projectId = projectIdOverride || selectedProject?._id;
+  if (!projectId) {
+    return result;
+  }
+
+  revokeLocalMediaUrls();
 
   try {
     const cache = await caches.open(MEDIA_CACHE);
-
     const requests = await cache.keys();
-
-    const prefix = `/buildskil-local/${selectedProject._id}/`;
+    const metaMap = getMediaMetaMap(projectId);
+    const prefix = `/buildskil-local/${projectId}/`;
 
     for (const request of requests) {
       if (!request.url.includes(prefix)) {
@@ -1423,23 +1643,29 @@ async function getCachedProjectMedia() {
       }
 
       const blob = await response.blob();
-
       const localUrl = URL.createObjectURL(blob);
+      activeLocalObjectUrls.push(localUrl);
+
+      const id = decodeURIComponent(request.url.split("/").pop() || "");
+      const meta = metaMap[id] || {};
 
       result.push({
-        _id: request.url.split("/").pop(),
-
-        id: request.url.split("/").pop(),
-
+        _id: id,
+        id,
+        project: meta.project || projectId,
         url: localUrl,
-
-        mediaType: blob.type.startsWith("video/") ? "video" : "image",
-
+        fileName: meta.fileName || "Saved media",
+        mediaType:
+          meta.mediaType ||
+          (blob.type.startsWith("video/") ? "video" : "image"),
+        mimeType: meta.mimeType || blob.type || "",
+        size: meta.size || blob.size || 0,
+        comment: meta.comment || "",
         localCached: true,
-
-        createdAt: new Date().toISOString(),
-
-        uploaderPhone: "Local copy",
+        uploadedAt: meta.uploadedAt || meta.savedAt || new Date().toISOString(),
+        createdAt: meta.uploadedAt || meta.savedAt || new Date().toISOString(),
+        uploaderPhone: meta.uploaderPhone || "Local copy",
+        uploaderName: meta.uploaderName || "",
       });
     }
   } catch (error) {
@@ -1463,29 +1689,45 @@ async function deleteMedia(mediaId) {
     return;
   }
 
-  if (!window.confirm("Delete this media?")) {
+  const targetItem = projectMedia.find(
+    (item) => String(item._id || item.id) === String(mediaId),
+  );
+
+  const isLocalOnly = Boolean(targetItem?.expiredOnServer);
+
+  const confirmMessage = isLocalOnly
+    ? "Remove this saved copy from your device?"
+    : "Delete this media?";
+
+  if (!window.confirm(confirmMessage)) {
     return;
   }
 
   try {
-    const response = await fetch(
-      `${API_BASE}/construction-media/projects/${encodeURIComponent(
-        selectedProject._id,
-      )}/media/${encodeURIComponent(mediaId)}`,
-      {
-        method: "DELETE",
+    if (!isLocalOnly) {
+      const response = await fetch(
+        `${API_BASE}/construction-media/projects/${encodeURIComponent(
+          selectedProject._id,
+        )}/media/${encodeURIComponent(mediaId)}`,
+        {
+          method: "DELETE",
 
-        headers: {
-          Authorization: `Bearer ${getToken()}`,
+          headers: {
+            Authorization: `Bearer ${getToken()}`,
+          },
         },
-      },
-    );
+      );
 
-    const data = await response.json();
+      if (response.status !== 404) {
+        const data = await response.json();
 
-    if (!response.ok) {
-      throw new Error(data?.message || "Delete failed.");
+        if (!response.ok) {
+          throw new Error(data?.message || "Delete failed.");
+        }
+      }
     }
+
+    await removeCachedMedia(selectedProject._id, mediaId);
 
     projectMedia = projectMedia.filter(
       (item) => String(item._id || item.id) !== String(mediaId),
@@ -1493,7 +1735,7 @@ async function deleteMedia(mediaId) {
 
     renderMedia();
 
-    showToast("Media deleted.");
+    showToast(isLocalOnly ? "Removed from this device." : "Media deleted.");
   } catch (error) {
     console.error("DELETE MEDIA ERROR:", error);
 
