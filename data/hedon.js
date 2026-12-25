@@ -2,6 +2,16 @@
 
     const TOKEN_KEY =
         "cb_token";
+    const ADMIN_DOB_TOKEN_KEY =
+        "cb_admin_dob_token";
+
+    function getAdminDobToken() {
+        try {
+            return sessionStorage.getItem(ADMIN_DOB_TOKEN_KEY) || "";
+        } catch {
+            return "";
+        }
+    }
 
 
     /* =====================================================
@@ -135,6 +145,16 @@
             return;
         }
 
+        const adminDobToken =
+            getAdminDobToken();
+
+        if (!adminDobToken) {
+            showError(
+                "Admin Date of Birth verification required. Please return to your Account screen and verify first."
+            );
+            return;
+        }
+
 
         try {
 
@@ -146,7 +166,9 @@
 
                         headers: {
                             Authorization:
-                                `Bearer ${token}`
+                                `Bearer ${token}`,
+                            "x-admin-dob-token":
+                                adminDobToken
                         }
                     }
                 );
@@ -176,10 +198,19 @@
                 } else if (
                     response.status === 403
                 ) {
-
-                    showError(
-                        "Your account does not have admin access."
-                    );
+                    if (data?.code === "ADMIN_DOB_REQUIRED") {
+                        try {
+                            sessionStorage.removeItem(ADMIN_DOB_TOKEN_KEY);
+                        } catch {}
+                        showError(
+                            data?.message ||
+                            "Admin Date of Birth verification expired. Please return to your Account screen and verify again."
+                        );
+                    } else {
+                        showError(
+                            "Your account does not have admin access."
+                        );
+                    }
 
                 } else {
 
@@ -1047,7 +1078,10 @@ async function toggleProfileVerified(
                             "application/json",
 
                         Authorization:
-                            `Bearer ${token}`
+                            `Bearer ${token}`,
+
+                        "x-admin-dob-token":
+                            getAdminDobToken()
                     },
 
                     body: JSON.stringify({
@@ -1548,7 +1582,10 @@ async function changeIssueStatus(selectElement) {
                             "application/json",
 
                         Authorization:
-                            `Bearer ${token}`
+                            `Bearer ${token}`,
+
+                        "x-admin-dob-token":
+                            getAdminDobToken()
                     },
 
                     body: JSON.stringify({
@@ -1757,7 +1794,10 @@ async function replyToIssue(issueId) {
                             "application/json",
 
                         Authorization:
-                            `Bearer ${token}`
+                            `Bearer ${token}`,
+
+                        "x-admin-dob-token":
+                            getAdminDobToken()
                     },
 
                     body: JSON.stringify({
@@ -1837,6 +1877,9 @@ async function replyToIssue(issueId) {
                     logout to log the user out of the
                     whole application.
                 localStorage.removeItem(TOKEN_KEY);*/
+                try {
+                    sessionStorage.removeItem(ADMIN_DOB_TOKEN_KEY);
+                } catch {}
                 window.location.href =
                     "../../screen/account.html";
             }

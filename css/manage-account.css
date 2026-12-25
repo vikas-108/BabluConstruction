@@ -95,6 +95,74 @@ body {
   border-radius: 50%;
   background: #16a34a;
 }
+
+/* Admin DOB Verification Modal */
+.admin-dob-box {
+  max-width: 400px;
+}
+
+.admin-dob-sub {
+  margin: 0 0 14px;
+  font-size: 0.92rem;
+  color: #475569;
+  text-align: center;
+  line-height: 1.45;
+}
+
+.admin-dob-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.admin-dob-input-wrap input {
+  margin-bottom: 0;
+  letter-spacing: 3px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
+  flex: 1;
+}
+
+.admin-dob-toggle {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 0.72rem 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-dob-toggle:hover {
+  background: #e2e8f0;
+}
+
+.admin-dob-error {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.admin-dob-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.admin-dob-actions button {
+  flex: 1;
+  border-radius: 8px;
+  font-weight: 700;
+  padding: 0.72rem 1rem;
+}
 .section-card {
     background: #fff;
     border-radius: 12px;

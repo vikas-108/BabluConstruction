@@ -747,14 +747,127 @@ function setupAdminButton(user) {
     button.addEventListener(
         "click",
         function () {
-
-            window.location.href =
-                "/common/hedon.html";
-
+            openAdminDobModal();
         }
     );
     container.appendChild(button);
 }
+
+const ADMIN_DOB_TOKEN_KEY = "cb_admin_dob_token";
+const adminDobModal = document.getElementById("adminDobModal");
+const adminDobForm = document.getElementById("adminDobForm");
+const adminDobInput = document.getElementById("adminDobInput");
+const adminDobError = document.getElementById("adminDobError");
+const adminDobSubmitBtn = document.getElementById("adminDobSubmitBtn");
+const adminDobCancelBtn = document.getElementById("adminDobCancelBtn");
+const toggleAdminDobBtn = document.getElementById("toggleAdminDobBtn");
+
+function showAdminDobError(message) {
+    if (!adminDobError) return;
+    adminDobError.textContent = message;
+    adminDobError.hidden = false;
+}
+
+function clearAdminDobError() {
+    if (!adminDobError) return;
+    adminDobError.textContent = "";
+    adminDobError.hidden = true;
+}
+
+function openAdminDobModal() {
+    if (!adminDobModal) {
+        return;
+    }
+    clearAdminDobError();
+    if (adminDobInput) {
+        adminDobInput.value = "";
+        adminDobInput.type = "password";
+    }
+    if (toggleAdminDobBtn) {
+        toggleAdminDobBtn.textContent = "Show";
+    }
+    adminDobModal.classList.add("show");
+    adminDobModal.removeAttribute("inert");
+    setTimeout(() => adminDobInput?.focus(), 50);
+}
+
+function closeAdminDobModal() {
+    if (!adminDobModal) return;
+    adminDobModal.classList.remove("show");
+    adminDobModal.setAttribute("inert", "");
+    clearAdminDobError();
+    document.getElementById("switchAdminBtn")?.focus();
+}
+
+toggleAdminDobBtn?.addEventListener("click", () => {
+    if (!adminDobInput) return;
+    const isHidden = adminDobInput.type === "password";
+    adminDobInput.type = isHidden ? "text" : "password";
+    toggleAdminDobBtn.textContent = isHidden ? "Hide" : "Show";
+    toggleAdminDobBtn.setAttribute("aria-label", isHidden ? "Hide DOB" : "Show DOB");
+});
+
+adminDobInput?.addEventListener("input", () => {
+    adminDobInput.value = adminDobInput.value.replace(/\D/g, "").slice(0, 8);
+    clearAdminDobError();
+});
+
+adminDobCancelBtn?.addEventListener("click", closeAdminDobModal);
+
+adminDobModal?.addEventListener("click", (e) => {
+    if (e.target === adminDobModal) {
+        closeAdminDobModal();
+    }
+});
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && adminDobModal?.classList.contains("show")) {
+        closeAdminDobModal();
+    }
+});
+
+adminDobForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearAdminDobError();
+
+    const dob = String(adminDobInput?.value || "").replace(/\D/g, "");
+    if (!/^\d{8}$/.test(dob)) {
+        showAdminDobError("Please enter a valid 8-digit DOB (YYYYMMDD).");
+        return;
+    }
+
+    if (adminDobSubmitBtn) {
+        adminDobSubmitBtn.disabled = true;
+        adminDobSubmitBtn.textContent = "Verifying...";
+    }
+
+    try {
+        const res = await fetch(`${SERVER_BASE}/api/admin/verify-dob`, {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({ dob }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data?.token) {
+            showAdminDobError(data?.message || "Invalid Date of Birth.");
+            return;
+        }
+
+        sessionStorage.setItem(ADMIN_DOB_TOKEN_KEY, data.token);
+        closeAdminDobModal();
+        window.location.href = "../common/hedon.html";
+    } catch (err) {
+        console.error("ADMIN DOB VERIFY ERROR:", err);
+        showAdminDobError("Unable to reach server. Please try again.");
+    } finally {
+        if (adminDobSubmitBtn) {
+            adminDobSubmitBtn.disabled = false;
+            adminDobSubmitBtn.textContent = "Verify & Open Admin";
+        }
+    }
+});
 
 
 /* =========================================================

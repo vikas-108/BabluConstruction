@@ -167,6 +167,34 @@
     <button type="button" class="second" id="canceleditbtn" >Cancel</button>
   </div>
 </div>
+
+<!-- ADMIN DOB VERIFICATION MODAL -->
+<div id="adminDobModal" class="account-modal" role="dialog" aria-modal="true" aria-labelledby="adminDobTitle" inert>
+  <div class="account-modal-box admin-dob-box">
+    <h3 id="adminDobTitle">Admin Verification</h3>
+    <p class="admin-dob-sub">Enter Date of Birth in <strong>YYYYMMDD</strong> format to open the Admin screen.</p>
+    <form id="adminDobForm" autocomplete="off">
+      <div class="admin-dob-input-wrap">
+        <input
+          id="adminDobInput"
+          type="password"
+          inputmode="numeric"
+          maxlength="8"
+          placeholder="YYYYMMDD"
+          autocomplete="off"
+          required
+        />
+        <button type="button" id="toggleAdminDobBtn" class="admin-dob-toggle" aria-label="Show DOB">Show</button>
+      </div>
+      <p id="adminDobError" class="admin-dob-error" hidden></p>
+      <div class="admin-dob-actions">
+        <button type="submit" id="adminDobSubmitBtn">Verify &amp; Open Admin</button>
+        <button type="button" class="second" id="adminDobCancelBtn">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="toastContainer"></div>
 <script src="../dist/js/screenshotProtector.min.js"></script>
 <script>
