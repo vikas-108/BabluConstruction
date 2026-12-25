@@ -756,11 +756,37 @@ function setupAdminButton(user) {
 const ADMIN_DOB_TOKEN_KEY = "cb_admin_dob_token";
 const adminDobModal = document.getElementById("adminDobModal");
 const adminDobForm = document.getElementById("adminDobForm");
-const adminDobInput = document.getElementById("adminDobInput");
+const adminDobYear = document.getElementById("adminDobYear");
+const adminDobMonth = document.getElementById("adminDobMonth");
+const adminDobDay = document.getElementById("adminDobDay");
+const dobParts = [
+    { el: adminDobYear, max: 4 },
+    { el: adminDobMonth, max: 2 },
+    { el: adminDobDay, max: 2 },
+];
 const adminDobError = document.getElementById("adminDobError");
 const adminDobSubmitBtn = document.getElementById("adminDobSubmitBtn");
 const adminDobCancelBtn = document.getElementById("adminDobCancelBtn");
 const toggleAdminDobBtn = document.getElementById("toggleAdminDobBtn");
+const dobEyeOpen = document.getElementById("dobEyeOpen");
+const dobEyeClosed = document.getElementById("dobEyeClosed");
+
+function setAdminDobVisibility(show) {
+    dobParts.forEach(({ el }) => {
+        if (el) el.type = show ? "text" : "password";
+    });
+    if (dobEyeOpen) dobEyeOpen.hidden = show;
+    if (dobEyeClosed) dobEyeClosed.hidden = !show;
+    if (toggleAdminDobBtn) {
+        toggleAdminDobBtn.setAttribute("aria-label", show ? "Hide DOB" : "Show DOB");
+    }
+}
+
+function getCombinedAdminDob() {
+    return dobParts
+        .map(({ el }) => String(el?.value || "").replace(/\D/g, ""))
+        .join("");
+}
 
 function showAdminDobError(message) {
     if (!adminDobError) return;
@@ -779,16 +805,13 @@ function openAdminDobModal() {
         return;
     }
     clearAdminDobError();
-    if (adminDobInput) {
-        adminDobInput.value = "";
-        adminDobInput.type = "password";
-    }
-    if (toggleAdminDobBtn) {
-        toggleAdminDobBtn.textContent = "Show";
-    }
+    dobParts.forEach(({ el }) => {
+        if (el) el.value = "";
+    });
+    setAdminDobVisibility(false);
     adminDobModal.classList.add("show");
     adminDobModal.removeAttribute("inert");
-    setTimeout(() => adminDobInput?.focus(), 50);
+    setTimeout(() => adminDobYear?.focus(), 50);
 }
 
 function closeAdminDobModal() {
@@ -800,16 +823,38 @@ function closeAdminDobModal() {
 }
 
 toggleAdminDobBtn?.addEventListener("click", () => {
-    if (!adminDobInput) return;
-    const isHidden = adminDobInput.type === "password";
-    adminDobInput.type = isHidden ? "text" : "password";
-    toggleAdminDobBtn.textContent = isHidden ? "Hide" : "Show";
-    toggleAdminDobBtn.setAttribute("aria-label", isHidden ? "Hide DOB" : "Show DOB");
+    const isCurrentlyHidden = adminDobYear?.type === "password";
+    setAdminDobVisibility(Boolean(isCurrentlyHidden));
 });
 
-adminDobInput?.addEventListener("input", () => {
-    adminDobInput.value = adminDobInput.value.replace(/\D/g, "").slice(0, 8);
-    clearAdminDobError();
+dobParts.forEach(({ el, max }, idx) => {
+    el?.addEventListener("input", () => {
+        const cleaned = el.value.replace(/\D/g, "").slice(0, max);
+        el.value = cleaned;
+        clearAdminDobError();
+        if (cleaned.length === max && dobParts[idx + 1]?.el) {
+            dobParts[idx + 1].el.focus();
+        }
+    });
+
+    el?.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !el.value && dobParts[idx - 1]?.el) {
+            dobParts[idx - 1].el.focus();
+        }
+    });
+
+    el?.addEventListener("paste", (e) => {
+        const text = (e.clipboardData || window.clipboardData)?.getData("text") || "";
+        const digits = text.replace(/\D/g, "");
+        if (digits.length >= 8) {
+            e.preventDefault();
+            if (adminDobYear) adminDobYear.value = digits.slice(0, 4);
+            if (adminDobMonth) adminDobMonth.value = digits.slice(4, 6);
+            if (adminDobDay) adminDobDay.value = digits.slice(6, 8);
+            clearAdminDobError();
+            adminDobDay?.focus();
+        }
+    });
 });
 
 adminDobCancelBtn?.addEventListener("click", closeAdminDobModal);
@@ -830,9 +875,11 @@ adminDobForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearAdminDobError();
 
-    const dob = String(adminDobInput?.value || "").replace(/\D/g, "");
+    const dob = getCombinedAdminDob();
     if (!/^\d{8}$/.test(dob)) {
-        showAdminDobError("Please enter a valid 8-digit DOB (YYYYMMDD).");
+        showAdminDobError("Please enter complete date of birth (YYYY / MM / DD).");
+        const firstEmpty = dobParts.find(({ el, max }) => String(el?.value || "").length < max);
+        firstEmpty?.el?.focus();
         return;
     }
 
