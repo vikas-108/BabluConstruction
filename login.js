@@ -327,7 +327,14 @@ function stopButtonLoading(button, text) {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ phone, countryCode: countryCode, username }),
+        body: JSON.stringify({
+          phone,
+          countryCode: countryCode,
+          username,
+          deviceInfo: {
+            platform: "web",
+          },
+        }),
       });
 
       const data = await res.json();

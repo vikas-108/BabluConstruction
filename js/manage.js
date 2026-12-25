@@ -415,6 +415,25 @@ async function loadDeleteSetting(){
 
 loadDeleteSetting();
 
+async function loadActiveLoginCount() {
+  const countEl = document.getElementById("activeLoginsCount");
+  if (!countEl) return;
+
+  try {
+    const res = await fetch(`${SERVER_BASE}/api/auth/sessions`, {
+      headers: authHeaders(),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const total = Number(data?.totalActive ?? 0);
+    countEl.textContent = `${total} active login${total === 1 ? "" : "s"}`;
+  } catch {
+    // keep default label if server doesn't expose sessions yet
+  }
+}
+
+loadActiveLoginCount();
+
 async function saveDeleteSetting() {
     try {
         const res = await fetch(`${ACCOUNT_BASE}/auto-delete`, {

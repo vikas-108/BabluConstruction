@@ -85,10 +85,19 @@
       <h3>History</h3>
       <p>callogs and otherlogs will coming soon </p>
     </article>
-    <article class="account-card">
-      <h3>Activity</h3>
-      <p>logins device details coming soon</p>
-    </article>
+    <a href="./login-activity.html" class="account-card account-card-link" id="activityCard">
+      <div class="activity-card-row">
+        <div>
+          <h3>Activity</h3>
+          <p>View login time, logout time, devices &amp; browsers</p>
+        </div>
+        <span class="activity-chevron" aria-hidden="true">→</span>
+      </div>
+      <div class="activity-count-badge" id="activeLoginsBadge">
+        <span class="activity-dot"></span>
+        <span id="activeLoginsCount">View active logins</span>
+      </div>
+    </a>
    <!--article class="account-card" id="membershipButton">
     <h3 id="membershipTitle">Active Membership</h3>
     <p id="membershipInfo">Loading...</p>
