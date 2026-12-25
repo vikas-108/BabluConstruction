@@ -169,27 +169,87 @@
 </div>
 
 <!-- ADMIN DOB VERIFICATION MODAL -->
-<div id="adminDobModal" class="account-modal" role="dialog" aria-modal="true" aria-labelledby="adminDobTitle" inert>
+<div id="adminDobModal" class="account-modal admin-dob-overlay" role="dialog" aria-modal="true" aria-labelledby="adminDobTitle" inert>
   <div class="account-modal-box admin-dob-box">
-    <h3 id="adminDobTitle">Admin Verification</h3>
-    <p class="admin-dob-sub">Enter Date of Birth in <strong>YYYYMMDD</strong> format to open the Admin screen.</p>
-    <form id="adminDobForm" autocomplete="off">
-      <div class="admin-dob-input-wrap">
-        <input
-          id="adminDobInput"
-          type="password"
-          inputmode="numeric"
-          maxlength="8"
-          placeholder="YYYYMMDD"
-          autocomplete="off"
-          required
-        />
-        <button type="button" id="toggleAdminDobBtn" class="admin-dob-toggle" aria-label="Show DOB">Show</button>
+    <div class="admin-dob-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="M9 12l2 2 4-4" />
+      </svg>
+    </div>
+
+    <h3 id="adminDobTitle" class="admin-dob-title">DOB Verification</h3>
+    <p class="admin-dob-sub">Enter your DOB (<strong>YYYY / MM / DD</strong>) to open the screen.</p>
+
+    <form id="adminDobForm" autocomplete="off" novalidate>
+      <div class="admin-dob-fields">
+        <div class="admin-dob-field year">
+          <input
+            id="adminDobYear"
+            type="password"
+            inputmode="numeric"
+            maxlength="4"
+            placeholder="YYYY"
+            aria-label="Year (YYYY)"
+            autocomplete="off"
+          />
+          <span>Year</span>
+        </div>
+
+        <span class="admin-dob-sep" aria-hidden="true">/</span>
+
+        <div class="admin-dob-field">
+          <input
+            id="adminDobMonth"
+            type="password"
+            inputmode="numeric"
+            maxlength="2"
+            placeholder="MM"
+            aria-label="Month (MM)"
+            autocomplete="off"
+          />
+          <span>Month</span>
+        </div>
+
+        <span class="admin-dob-sep" aria-hidden="true">/</span>
+
+        <div class="admin-dob-field">
+          <input
+            id="adminDobDay"
+            type="password"
+            inputmode="numeric"
+            maxlength="2"
+            placeholder="DD"
+            aria-label="Day (DD)"
+            autocomplete="off"
+          />
+          <span>Day</span>
+        </div>
+
+        <button
+          type="button"
+          id="toggleAdminDobBtn"
+          class="admin-dob-toggle"
+          aria-label="Show DOB"
+          title="Show / Hide DOB"
+        >
+          <svg id="dobEyeOpen" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <svg id="dobEyeClosed" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.77 21.77 0 0 1 5.06-5.94" />
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a21.75 21.75 0 0 1-2.16 3.19" />
+            <line x1="1" y1="1" x2="23" y2="23" />
+          </svg>
+        </button>
       </div>
+
       <p id="adminDobError" class="admin-dob-error" hidden></p>
+
       <div class="admin-dob-actions">
-        <button type="submit" id="adminDobSubmitBtn">Verify &amp; Open Admin</button>
-        <button type="button" class="second" id="adminDobCancelBtn">Cancel</button>
+        <button type="submit" id="adminDobSubmitBtn" class="admin-dob-submit">Verify &amp; Open Admin</button>
+        <button type="button" id="adminDobCancelBtn" class="admin-dob-cancel">Cancel</button>
       </div>
     </form>
   </div>
