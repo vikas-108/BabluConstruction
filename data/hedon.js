@@ -28,6 +28,9 @@
             "adminContent"
         );
 
+    let cachedUsers = [];
+    let currentUserRangeDays = 30;
+
 
     /* =====================================================
        HELPERS
@@ -294,11 +297,396 @@
             projects.length;
 
 
+        cachedUsers = users;
+
+        renderUserAnalytics(users, currentUserRangeDays);
         renderUsers(users);
          renderAccounts(accounts);
         renderProfiles(profiles);
 
         renderProjects(projects);
+    }
+
+
+    /* =====================================================
+       USER ACTIVITY ANALYTICS & GRAPH
+    ====================================================== */
+
+    function parseUserDate(value) {
+        if (!value) {
+            return null;
+        }
+        const ts = new Date(value).getTime();
+        return Number.isFinite(ts) ? ts : null;
+    }
+
+    function formatShortDate(timestamp) {
+        return new Date(timestamp).toLocaleDateString(
+            undefined,
+            {
+                month: "short",
+                day: "numeric"
+            }
+        );
+    }
+
+    function getUserStatsForWindow(users, rangeDays, nowMs) {
+        const windowMs = rangeDays * 24 * 60 * 60 * 1000;
+        const cutoffMs = nowMs - windowMs;
+
+        let active = 0;
+        let inactive = 0;
+
+        users.forEach(user => {
+            const lastSeenMs = parseUserDate(
+                user?.lastActive || user?.updatedAt || user?.createdAt
+            );
+
+            if (lastSeenMs !== null && lastSeenMs >= cutoffMs) {
+                active += 1;
+            } else {
+                inactive += 1;
+            }
+        });
+
+        const total = users.length;
+        const activePct = total > 0 ? Math.round((active / total) * 100) : 0;
+        const inactivePct = total > 0 ? 100 - activePct : 0;
+
+        return {
+            total,
+            active,
+            inactive,
+            activePct,
+            inactivePct
+        };
+    }
+
+    function buildUserTrendSeries(users, rangeDays, nowMs) {
+        const dayMs = 24 * 60 * 60 * 1000;
+        const windowMs = rangeDays * dayMs;
+        const pointCount = 7;
+        const stepMs = windowMs / (pointCount - 1);
+
+        const normalizedUsers = users.map(user => ({
+            createdMs: parseUserDate(user?.createdAt) ?? 0,
+            lastSeenMs: parseUserDate(
+                user?.lastActive || user?.updatedAt || user?.createdAt
+            )
+        }));
+
+        const points = [];
+
+        for (let i = 0; i < pointCount; i++) {
+            const ts = i === pointCount - 1
+                ? nowMs
+                : nowMs - windowMs + i * stepMs;
+            const cutoffMs = ts - windowMs;
+
+            let total = 0;
+            let active = 0;
+
+            normalizedUsers.forEach(u => {
+                if (u.createdMs <= ts) {
+                    total += 1;
+                    if (u.lastSeenMs !== null && u.lastSeenMs >= cutoffMs) {
+                        active += 1;
+                    }
+                }
+            });
+
+            const inactive = Math.max(0, total - active);
+
+            points.push({
+                label: i === pointCount - 1 ? "Today" : formatShortDate(ts),
+                total,
+                active,
+                inactive
+            });
+        }
+
+        return points;
+    }
+
+    function renderUserTrendChart(points) {
+        const wrap = document.getElementById("userTrendChartWrap");
+        const tooltip = document.getElementById("userChartTooltip");
+
+        if (!wrap) {
+            return;
+        }
+
+        if (tooltip) {
+            tooltip.hidden = true;
+        }
+
+        if (!points.length || points.every(p => p.total === 0)) {
+            wrap.innerHTML = `<div class="chart-empty">No user data available yet.</div>`;
+            return;
+        }
+
+        const width = 680;
+        const height = 250;
+        const padLeft = 42;
+        const padRight = 22;
+        const padTop = 18;
+        const padBottom = 34;
+
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+
+        const maxVal = Math.max(
+            4,
+            ...points.map(p => Math.max(p.total, p.active, p.inactive))
+        );
+        const yMax = Math.ceil(maxVal / 4) * 4;
+
+        const xAt = idx =>
+            points.length === 1
+                ? padLeft + plotW / 2
+                : padLeft + (idx / (points.length - 1)) * plotW;
+
+        const yAt = val =>
+            padTop + plotH - (val / yMax) * plotH;
+
+        const gridSteps = 4;
+        const gridLines = [];
+        for (let i = 0; i <= gridSteps; i++) {
+            const val = Math.round((yMax / gridSteps) * i);
+            const y = yAt(val);
+            gridLines.push(`
+                <line class="chart-grid-line" x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" />
+                <text class="chart-axis-label" x="${padLeft - 8}" y="${y + 4}" text-anchor="end">${val}</text>
+            `);
+        }
+
+        const buildPath = key =>
+            points
+                .map((p, idx) => `${idx === 0 ? "M" : "L"}${xAt(idx).toFixed(1)},${yAt(p[key]).toFixed(1)}`)
+                .join(" ");
+
+        const totalLine = buildPath("total");
+        const activeLine = buildPath("active");
+        const inactiveLine = buildPath("inactive");
+
+        const totalArea = `${totalLine} L${xAt(points.length - 1).toFixed(1)},${(padTop + plotH).toFixed(1)} L${xAt(0).toFixed(1)},${(padTop + plotH).toFixed(1)} Z`;
+
+        const xLabels = points
+            .map((p, idx) => `
+                <text class="chart-axis-label" x="${xAt(idx).toFixed(1)}" y="${height - 10}" text-anchor="middle">${escapeHTML(p.label)}</text>
+            `)
+            .join("");
+
+        const dots = points
+            .map((p, idx) => {
+                const x = xAt(idx).toFixed(1);
+                return `
+                    <circle cx="${x}" cy="${yAt(p.total).toFixed(1)}" r="4" fill="#2563eb" stroke="#fff" stroke-width="2" />
+                    <circle cx="${x}" cy="${yAt(p.active).toFixed(1)}" r="4" fill="#16a34a" stroke="#fff" stroke-width="2" />
+                    <circle cx="${x}" cy="${yAt(p.inactive).toFixed(1)}" r="4" fill="#dc2626" stroke="#fff" stroke-width="2" />
+                `;
+            })
+            .join("");
+
+        const stepW = points.length > 1 ? plotW / (points.length - 1) : plotW;
+        const hoverBands = points
+            .map((p, idx) => {
+                const startX = idx === 0
+                    ? padLeft - 12
+                    : xAt(idx) - stepW / 2;
+                const endX = idx === points.length - 1
+                    ? padLeft + plotW + 12
+                    : xAt(idx) + stepW / 2;
+                return `
+                    <rect
+                        class="chart-hover-band"
+                        data-idx="${idx}"
+                        x="${startX.toFixed(1)}"
+                        y="${padTop}"
+                        width="${Math.max(10, endX - startX).toFixed(1)}"
+                        height="${plotH}"
+                    />
+                `;
+            })
+            .join("");
+
+        wrap.innerHTML = `
+            <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="User activity trend graph">
+                <defs>
+                    <linearGradient id="totalUsersGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#2563eb" stop-opacity="0.2" />
+                        <stop offset="100%" stop-color="#2563eb" stop-opacity="0.01" />
+                    </linearGradient>
+                </defs>
+                ${gridLines.join("")}
+                <path d="${totalArea}" fill="url(#totalUsersGrad)" />
+                <path d="${totalLine}" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="${activeLine}" fill="none" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="${inactiveLine}" fill="none" stroke="#dc2626" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                ${dots}
+                ${xLabels}
+                ${hoverBands}
+            </svg>
+        `;
+
+        if (tooltip) {
+            const card = wrap.closest(".chart-card");
+            wrap.querySelectorAll(".chart-hover-band").forEach(band => {
+                band.addEventListener("mouseenter", event => {
+                    const idx = Number(band.dataset.idx);
+                    const p = points[idx];
+                    if (!p || !card) {
+                        return;
+                    }
+
+                    tooltip.innerHTML = `
+                        <div class="chart-tooltip-date">${escapeHTML(p.label)}</div>
+                        <div class="chart-tooltip-row">
+                            <span><i style="background:#2563eb"></i>Total</span>
+                            <strong>${p.total}</strong>
+                        </div>
+                        <div class="chart-tooltip-row">
+                            <span><i style="background:#16a34a"></i>Active</span>
+                            <strong>${p.active}</strong>
+                        </div>
+                        <div class="chart-tooltip-row">
+                            <span><i style="background:#dc2626"></i>Inactive</span>
+                            <strong>${p.inactive}</strong>
+                        </div>
+                    `;
+
+                    const cardRect = card.getBoundingClientRect();
+                    tooltip.style.left = `${event.clientX - cardRect.left}px`;
+                    tooltip.style.top = `${event.clientY - cardRect.top - 10}px`;
+                    tooltip.hidden = false;
+                });
+
+                band.addEventListener("mousemove", event => {
+                    if (!card) {
+                        return;
+                    }
+                    const cardRect = card.getBoundingClientRect();
+                    tooltip.style.left = `${event.clientX - cardRect.left}px`;
+                    tooltip.style.top = `${event.clientY - cardRect.top - 10}px`;
+                });
+
+                band.addEventListener("mouseleave", () => {
+                    tooltip.hidden = true;
+                });
+            });
+        }
+    }
+
+    function renderUserDonutChart(stats) {
+        const wrap = document.getElementById("userDonutChartWrap");
+        if (!wrap) {
+            return;
+        }
+
+        const radius = 68;
+        const circumference = 2 * Math.PI * radius;
+
+        const activeFrac = stats.total > 0 ? stats.active / stats.total : 0;
+        const inactiveFrac = stats.total > 0 ? stats.inactive / stats.total : 0;
+
+        const activeLen = activeFrac * circumference;
+        const inactiveLen = inactiveFrac * circumference;
+
+        wrap.innerHTML = `
+            <svg viewBox="0 0 180 180" role="img" aria-label="Active versus inactive users breakdown">
+                <circle
+                    cx="90"
+                    cy="90"
+                    r="${radius}"
+                    fill="none"
+                    stroke="#f3f4f6"
+                    stroke-width="20"
+                />
+                ${
+                    stats.inactive > 0
+                        ? `<circle
+                            cx="90"
+                            cy="90"
+                            r="${radius}"
+                            fill="none"
+                            stroke="#dc2626"
+                            stroke-width="20"
+                            stroke-dasharray="${inactiveLen.toFixed(2)} ${circumference.toFixed(2)}"
+                            stroke-dashoffset="${(-activeLen).toFixed(2)}"
+                            transform="rotate(-90 90 90)"
+                        />`
+                        : ""
+                }
+                ${
+                    stats.active > 0
+                        ? `<circle
+                            cx="90"
+                            cy="90"
+                            r="${radius}"
+                            fill="none"
+                            stroke="#16a34a"
+                            stroke-width="20"
+                            stroke-dasharray="${activeLen.toFixed(2)} ${circumference.toFixed(2)}"
+                            stroke-dashoffset="0"
+                            transform="rotate(-90 90 90)"
+                        />`
+                        : ""
+                }
+                <text class="donut-center-value" x="90" y="88" text-anchor="middle">${stats.total}</text>
+                <text class="donut-center-label" x="90" y="108" text-anchor="middle">Total Users</text>
+            </svg>
+        `;
+
+        const donutActive = document.getElementById("donutActiveLabel");
+        const donutInactive = document.getElementById("donutInactiveLabel");
+        const donutTotal = document.getElementById("donutTotalLabel");
+
+        if (donutActive) {
+            donutActive.textContent = `${stats.active} (${stats.activePct}%)`;
+        }
+        if (donutInactive) {
+            donutInactive.textContent = `${stats.inactive} (${stats.inactivePct}%)`;
+        }
+        if (donutTotal) {
+            donutTotal.textContent = String(stats.total);
+        }
+    }
+
+    function renderUserAnalytics(users, rangeDays = 30) {
+        const nowMs = Date.now();
+        const stats = getUserStatsForWindow(users, rangeDays, nowMs);
+        const subtitle = document.getElementById("userAnalyticsSubtitle");
+
+        if (subtitle) {
+            subtitle.textContent =
+                `Total, active, and inactive users based on last active date (last ${rangeDays} days)`;
+        }
+
+        const totalEl = document.getElementById("analyticsTotalUsers");
+        const activeEl = document.getElementById("analyticsActiveUsers");
+        const inactiveEl = document.getElementById("analyticsInactiveUsers");
+        const activePctEl = document.getElementById("analyticsActivePct");
+        const inactivePctEl = document.getElementById("analyticsInactivePct");
+
+        if (totalEl) {
+            totalEl.textContent = String(stats.total);
+        }
+        if (activeEl) {
+            activeEl.textContent = String(stats.active);
+        }
+        if (inactiveEl) {
+            inactiveEl.textContent = String(stats.inactive);
+        }
+        if (activePctEl) {
+            activePctEl.textContent = `${stats.activePct}%`;
+        }
+        if (inactivePctEl) {
+            inactivePctEl.textContent = `${stats.inactivePct}%`;
+        }
+
+        const trendPoints = buildUserTrendSeries(users, rangeDays, nowMs);
+        renderUserTrendChart(trendPoints);
+        renderUserDonutChart(stats);
     }
 
 
@@ -1466,6 +1854,23 @@ async function replyToIssue(issueId) {
                 loadAdminDashboard();
             }
         );
+
+
+    document
+        .querySelectorAll(".chart-range-btn")
+        .forEach(button => {
+            button.addEventListener("click", function () {
+                const days = Number(button.dataset.range);
+                if (!Number.isFinite(days) || days <= 0) {
+                    return;
+                }
+                currentUserRangeDays = days;
+                document
+                    .querySelectorAll(".chart-range-btn")
+                    .forEach(btn => btn.classList.toggle("active", btn === button));
+                renderUserAnalytics(cachedUsers, currentUserRangeDays);
+            });
+        });
 
 
     /* =====================================================

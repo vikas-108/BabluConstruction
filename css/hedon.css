@@ -638,3 +638,355 @@
 .profile-verified-toggle:disabled {
     cursor: not-allowed;
 }
+
+/* =========================
+   USER ANALYTICS / GRAPH
+========================= */
+
+.chart-range-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: #f3f4f6;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+.chart-range-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 7px;
+    transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.chart-range-btn:hover {
+    color: var(--text);
+}
+
+.chart-range-btn.active {
+    background: #ffffff;
+    color: var(--dark);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+.analytics-body {
+    padding: 18px;
+}
+
+.analytics-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.kpi-pill {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #f9fafb;
+}
+
+.kpi-pill.total {
+    background: #eff6ff;
+    border-color: #dbeafe;
+}
+
+.kpi-pill.active {
+    background: #ecfdf3;
+    border-color: #bbf7d0;
+}
+
+.kpi-pill.inactive {
+    background: #fef2f2;
+    border-color: #fecaca;
+}
+
+.kpi-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.kpi-pill.total .kpi-dot {
+    background: #2563eb;
+}
+
+.kpi-pill.active .kpi-dot {
+    background: #16a34a;
+}
+
+.kpi-pill.inactive .kpi-dot {
+    background: #dc2626;
+}
+
+.kpi-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #4b5563;
+}
+
+.kpi-value {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--text);
+}
+
+.kpi-share {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.85);
+    color: #374151;
+    white-space: nowrap;
+}
+
+.analytics-charts-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    gap: 16px;
+}
+
+.chart-card {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    background: #ffffff;
+    min-width: 0;
+}
+
+.chart-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.chart-card-head h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.chart-legend-inline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4b5563;
+}
+
+.legend-item i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.legend-item.total i {
+    background: #2563eb;
+}
+
+.legend-item.active i {
+    background: #16a34a;
+}
+
+.legend-item.inactive i {
+    background: #dc2626;
+}
+
+.line-chart-wrap {
+    width: 100%;
+    min-height: 250px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.line-chart-wrap svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+}
+
+.chart-grid-line {
+    stroke: #e5e7eb;
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+}
+
+.chart-axis-label {
+    fill: #6b7280;
+    font-size: 11px;
+    font-family: Inter, Arial, sans-serif;
+}
+
+.chart-hover-band {
+    fill: transparent;
+    cursor: pointer;
+}
+
+.chart-hover-band:hover {
+    fill: rgba(37, 99, 235, 0.05);
+}
+
+.chart-tooltip {
+    position: absolute;
+    pointer-events: none;
+    z-index: 20;
+    min-width: 145px;
+    padding: 9px 11px;
+    border-radius: 9px;
+    background: #111827;
+    color: #ffffff;
+    font-size: 12px;
+    line-height: 1.5;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.24);
+    transform: translate(-50%, -105%);
+}
+
+.chart-tooltip-date {
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: #e5e7eb;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    padding-bottom: 3px;
+}
+
+.chart-tooltip-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.chart-tooltip-row span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #d1d5db;
+}
+
+.chart-tooltip-row i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.donut-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.donut-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 190px;
+}
+
+.donut-wrap svg {
+    width: 185px;
+    height: 185px;
+    display: block;
+}
+
+.donut-center-value {
+    font-size: 28px;
+    font-weight: 800;
+    fill: #111827;
+}
+
+.donut-center-label {
+    font-size: 11px;
+    font-weight: 600;
+    fill: #6b7280;
+}
+
+.donut-legend {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.donut-legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--text);
+}
+
+.donut-legend-row.total-row {
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+}
+
+.chart-empty {
+    padding: 36px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+@media (max-width: 960px) {
+    .analytics-charts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .analytics-body {
+        padding: 14px;
+    }
+
+    .analytics-kpis {
+        grid-template-columns: 1fr;
+    }
+
+    .chart-range-group {
+        width: 100%;
+    }
+
+    .chart-range-btn {
+        flex: 1;
+        text-align: center;
+    }
+}

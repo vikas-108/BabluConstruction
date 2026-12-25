@@ -22,7 +22,9 @@
     rel="stylesheet"
     href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
 >
-<link rel="icon" type="image/png" href="/favicon.png" />
+<link rel="icon" type="image/png" href="../favicon.png" />
+<link rel="apple-touch-icon" href="../images/apple-touch-icon.png" />
+<link rel="manifest" href="../manifest.webmanifest" />
  <!-- CSS -->
     <link rel="stylesheet" href="../dist/css/hedon.min.css" />
     <!-- Prevents unauthenticated users from seeing a flash of content -->
@@ -268,6 +270,116 @@
                 </div>
 
             </article>
+
+        </section>
+
+
+        <!-- USER ACTIVITY GRAPH -->
+
+        <section class="section user-analytics-section" aria-labelledby="userAnalyticsTitle">
+
+            <div class="section-header">
+
+                <div class="section-title">
+
+                    <h2 id="userAnalyticsTitle">
+                        User Activity Overview
+                    </h2>
+
+                    <p id="userAnalyticsSubtitle">
+                        Total, active, and inactive users based on last active date (last 30 days)
+                    </p>
+
+                </div>
+
+                <div class="chart-range-group" role="group" aria-label="Active user time window">
+                    <button type="button" class="chart-range-btn" data-range="7">7 Days</button>
+                    <button type="button" class="chart-range-btn active" data-range="30">30 Days</button>
+                    <button type="button" class="chart-range-btn" data-range="90">90 Days</button>
+                </div>
+
+            </div>
+
+            <div class="analytics-body">
+
+                <!-- KPI SUMMARY -->
+                <div class="analytics-kpis">
+
+                    <div class="kpi-pill total">
+                        <div class="kpi-dot"></div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Total Users</span>
+                            <span class="kpi-value" id="analyticsTotalUsers">0</span>
+                        </div>
+                        <span class="kpi-share">100%</span>
+                    </div>
+
+                    <div class="kpi-pill active">
+                        <div class="kpi-dot"></div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Active Users</span>
+                            <span class="kpi-value" id="analyticsActiveUsers">0</span>
+                        </div>
+                        <span class="kpi-share" id="analyticsActivePct">0%</span>
+                    </div>
+
+                    <div class="kpi-pill inactive">
+                        <div class="kpi-dot"></div>
+                        <div class="kpi-info">
+                            <span class="kpi-label">Inactive Users</span>
+                            <span class="kpi-value" id="analyticsInactiveUsers">0</span>
+                        </div>
+                        <span class="kpi-share" id="analyticsInactivePct">0%</span>
+                    </div>
+
+                </div>
+
+                <!-- CHARTS GRID -->
+                <div class="analytics-charts-grid">
+
+                    <!-- LINE / AREA TREND GRAPH -->
+                    <div class="chart-card">
+                        <div class="chart-card-head">
+                            <h3>User Trend</h3>
+                            <div class="chart-legend-inline">
+                                <span class="legend-item total"><i></i>Total</span>
+                                <span class="legend-item active"><i></i>Active</span>
+                                <span class="legend-item inactive"><i></i>Inactive</span>
+                            </div>
+                        </div>
+                        <div class="line-chart-wrap" id="userTrendChartWrap">
+                            <div class="chart-empty">No user data available.</div>
+                        </div>
+                        <div class="chart-tooltip" id="userChartTooltip" hidden></div>
+                    </div>
+
+                    <!-- DONUT BREAKDOWN -->
+                    <div class="chart-card donut-card">
+                        <div class="chart-card-head">
+                            <h3>Active vs Inactive</h3>
+                        </div>
+                        <div class="donut-wrap" id="userDonutChartWrap">
+                            <div class="chart-empty">No user data available.</div>
+                        </div>
+                        <div class="donut-legend">
+                            <div class="donut-legend-row">
+                                <span class="legend-item active"><i></i>Active</span>
+                                <strong id="donutActiveLabel">0 (0%)</strong>
+                            </div>
+                            <div class="donut-legend-row">
+                                <span class="legend-item inactive"><i></i>Inactive</span>
+                                <strong id="donutInactiveLabel">0 (0%)</strong>
+                            </div>
+                            <div class="donut-legend-row total-row">
+                                <span class="legend-item total"><i></i>Total Users</span>
+                                <strong id="donutTotalLabel">0</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
 
         </section>
 
@@ -652,6 +764,7 @@
 
 
 <script src="../dist/data/hedon.min.js"></script>
+<script src="../dist/js/pwa.min.js" defer></script>
 
 </body>
 
