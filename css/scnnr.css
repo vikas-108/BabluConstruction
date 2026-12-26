@@ -1065,3 +1065,41 @@ button {
     background: linear-gradient(90deg, #2563eb, #1d4ed8);
     transition: width 0.2s ease;
 }
+
+/* ============================================================
+   PROJECTS LIST SPINNER LOADER
+============================================================ */
+
+.projects-loader {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 48px 20px;
+    margin-top: 10px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    text-align: center;
+}
+
+.projects-loader[hidden] {
+    display: none;
+}
+
+.projects-spinner {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 4px solid #dbeafe;
+    border-top-color: #2563eb;
+    animation: mediaSpin 0.8s linear infinite;
+}
+
+.projects-loader p {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #64748b;
+}

@@ -76,7 +76,26 @@ const mediaPage = document.getElementById("mediaPage");
 
 const projectsList = document.getElementById("projectsList");
 
+const projectsLoader = document.getElementById("projectsLoader");
+
 const projectsEmpty = document.getElementById("projectsEmpty");
+
+function showProjectsLoader(message = "Loading projects...") {
+  if (projectsLoader) {
+    const textEl = projectsLoader.querySelector("p");
+    if (textEl) textEl.textContent = message;
+    projectsLoader.hidden = false;
+  }
+  if (projectsList) projectsList.style.display = "none";
+  if (projectsEmpty) projectsEmpty.style.display = "none";
+}
+
+function hideProjectsLoader() {
+  if (projectsLoader) {
+    projectsLoader.hidden = true;
+  }
+  if (projectsList) projectsList.style.display = "";
+}
 
 const projectSearch = document.getElementById("projectSearch");
 
@@ -251,11 +270,17 @@ async function showMyProjects() {
 
   document.getElementById("sharedProjectsTab")?.classList.remove("active");
 
-  myProjects = await loadProjects();
+  showProjectsLoader("Loading your projects...");
 
-  projects = [...myProjects];
+  try {
+    myProjects = await loadProjects();
 
-  renderProjects();
+    projects = [...myProjects];
+
+    renderProjects();
+  } finally {
+    hideProjectsLoader();
+  }
 }
 
 async function showSharedProjects() {
@@ -265,11 +290,17 @@ async function showSharedProjects() {
 
   document.getElementById("myProjectsTab")?.classList.remove("active");
 
-  sharedProjects = await loadSharedProjects();
+  showProjectsLoader("Loading shared projects...");
 
-  projects = [...sharedProjects];
+  try {
+    sharedProjects = await loadSharedProjects();
 
-  renderProjects();
+    projects = [...sharedProjects];
+
+    renderProjects();
+  } finally {
+    hideProjectsLoader();
+  }
 }
 
 document
@@ -2593,6 +2624,7 @@ howToToggle?.addEventListener(
    INIT
 ============================================================ */
 async function init() {
+  showProjectsLoader("Loading projects...");
   try {
     myProjects = await loadProjects();
 
@@ -2603,6 +2635,8 @@ async function init() {
     console.error("INIT ERROR:", error);
 
     showToast("Could not load projects.");
+  } finally {
+    hideProjectsLoader();
   }
 }
 
