@@ -609,6 +609,21 @@
 
 </section>
 <div
+    id="mediaBusyOverlay"
+    class="media-busy-overlay"
+    hidden
+    aria-live="polite"
+    aria-busy="true">
+    <div class="media-busy-card">
+        <div class="media-spinner" aria-hidden="true"></div>
+        <h3 id="mediaBusyTitle">Please wait...</h3>
+        <p id="mediaBusyText">Preparing your media file.</p>
+        <div class="media-progress-track">
+            <div id="mediaBusyBarFill" class="media-progress-fill"></div>
+        </div>
+    </div>
+</div>
+<div
     id="toast"
     class="toast">
 </div>
