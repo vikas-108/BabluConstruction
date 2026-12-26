@@ -34,11 +34,37 @@ let activeLocalObjectUrls = [];
 
 const MAX_IMAGE_MB = 10;
 
-const MAX_VIDEO_MB = 100;
+const MAX_VIDEO_MB = 10;
+
+const MAX_RAW_VIDEO_MB = 100;
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-const VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime"];
+const VIDEO_TYPES = [
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+  "video/x-m4v",
+  "video/m4v",
+  "video/3gpp",
+  "video/3gpp2",
+  "video/x-matroska",
+  "video/mpeg",
+  "video/x-msvideo",
+];
+
+const VIDEO_EXTENSIONS = /\.(mp4|webm|mov|m4v|3gp|3g2|mkv|avi)$/i;
+const IMAGE_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
+
+function isVideoFileObj(file) {
+  const mime = String(file?.type || "").toLowerCase();
+  return VIDEO_TYPES.includes(mime) || mime.startsWith("video/") || VIDEO_EXTENSIONS.test(String(file?.name || ""));
+}
+
+function isImageFileObj(file) {
+  const mime = String(file?.type || "").toLowerCase();
+  return IMAGE_TYPES.includes(mime) || IMAGE_EXTENSIONS.test(String(file?.name || ""));
+}
 
 /* ============================================================
    ELEMENTS
@@ -91,6 +117,37 @@ const viewer = document.getElementById("viewer");
 const viewerContent = document.getElementById("viewerContent");
 
 const toast = document.getElementById("toast");
+
+const mediaBusyOverlay = document.getElementById("mediaBusyOverlay");
+const mediaBusyTitle = document.getElementById("mediaBusyTitle");
+const mediaBusyText = document.getElementById("mediaBusyText");
+const mediaBusyBarFill = document.getElementById("mediaBusyBarFill");
+
+function showMediaLoader(title, text, percent = 0) {
+  if (!mediaBusyOverlay) return;
+  if (mediaBusyTitle) mediaBusyTitle.textContent = title || "Please wait...";
+  if (mediaBusyText) mediaBusyText.textContent = text || "";
+  if (mediaBusyBarFill) {
+    const safePct = Math.max(0, Math.min(100, Number(percent) || 0));
+    mediaBusyBarFill.style.width = `${safePct}%`;
+  }
+  mediaBusyOverlay.hidden = false;
+}
+
+function updateMediaLoader(text, percent) {
+  if (mediaBusyText && typeof text === "string") {
+    mediaBusyText.textContent = text;
+  }
+  if (mediaBusyBarFill && Number.isFinite(Number(percent))) {
+    const safePct = Math.max(0, Math.min(100, Number(percent)));
+    mediaBusyBarFill.style.width = `${safePct}%`;
+  }
+}
+
+function hideMediaLoader() {
+  if (!mediaBusyOverlay) return;
+  mediaBusyOverlay.hidden = true;
+}
 
 /* ============================================================
    GENERAL HELPERS
@@ -702,9 +759,9 @@ function validateMediaFile(file) {
     return "Invalid file.";
   }
 
-  const isImage = IMAGE_TYPES.includes(file.type);
+  const isImage = isImageFileObj(file);
 
-  const isVideo = VIDEO_TYPES.includes(file.type);
+  const isVideo = isVideoFileObj(file);
 
   if (!isImage && !isVideo) {
     return `${file.name} is not a supported file.`;
@@ -712,10 +769,10 @@ function validateMediaFile(file) {
 
   const maxSize = isImage
     ? MAX_IMAGE_MB * 1024 * 1024
-    : MAX_VIDEO_MB * 1024 * 1024;
+    : MAX_RAW_VIDEO_MB * 1024 * 1024;
 
   if (file.size > maxSize) {
-    return `${file.name} is larger than the allowed limit.`;
+    return `${file.name} exceeds the ${isImage ? MAX_IMAGE_MB : MAX_RAW_VIDEO_MB} MB limit.`;
   }
 
   return null;
@@ -780,13 +837,188 @@ async function compressImage(file) {
   WebCodecs or an FFmpeg/WebAssembly pipeline.
 */
 
-async function prepareMedia(file) {
-  if (file.type.startsWith("image/")) {
+function pickSupportedVideoMime() {
+  if (typeof MediaRecorder === "undefined") {
+    return "";
+  }
+  const candidates = [
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm;codecs=vp9",
+    "video/webm;codecs=vp8",
+    "video/webm",
+    "video/mp4",
+  ];
+  return candidates.find((mime) => {
+    try {
+      return MediaRecorder.isTypeSupported(mime);
+    } catch {
+      return false;
+    }
+  }) || "";
+}
+
+async function compressVideoForUpload(file, onProgress) {
+  const maxBytes = MAX_VIDEO_MB * 1024 * 1024;
+  // Already small enough (<= 3 MB) — no need to re-encode.
+  if (file.size <= 3 * 1024 * 1024) {
+    return file;
+  }
+
+  const mimeType = pickSupportedVideoMime();
+  if (
+    !mimeType ||
+    typeof document === "undefined" ||
+    !HTMLCanvasElement.prototype.captureStream
+  ) {
+    return file;
+  }
+
+  const videoUrl = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.src = videoUrl;
+
+  try {
+    await new Promise((resolve, reject) => {
+      video.onloadedmetadata = () => resolve();
+      video.onerror = () => reject(new Error("Could not read video metadata."));
+    });
+
+    const duration = Number(video.duration || 0);
+    if (!Number.isFinite(duration) || duration <= 0) {
+      return file;
+    }
+
+    const origW = video.videoWidth || 1280;
+    const origH = video.videoHeight || 720;
+    const maxDim = file.size > 20 * 1024 * 1024 ? 640 : 854;
+    const scale = Math.min(1, maxDim / Math.max(origW, origH));
+    const width = Math.max(2, Math.round((origW * scale) / 2) * 2);
+    const height = Math.max(2, Math.round((origH * scale) / 2) * 2);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+
+    if (!ctx) {
+      return file;
+    }
+
+    // Target ~8 MB total so compressed video stays comfortably under 10 MB.
+    const targetBytes = 8 * 1024 * 1024;
+    const audioBps = 64000;
+    const totalBps = Math.floor((targetBytes * 8) / Math.max(1, duration));
+    const videoBitsPerSecond = Math.max(
+      180000,
+      Math.min(1600000, totalBps - audioBps),
+    );
+
+    const fps = 24;
+    const stream = canvas.captureStream(fps);
+
+    // Preserve audio track when browser supports video.captureStream().
+    try {
+      const mediaStream = video.captureStream
+        ? video.captureStream()
+        : video.mozCaptureStream
+        ? video.mozCaptureStream()
+        : null;
+      if (mediaStream) {
+        mediaStream.getAudioTracks().forEach((track) => stream.addTrack(track));
+      }
+    } catch {
+      // Proceed silently with video-only if audio capture isn't available.
+    }
+
+    const chunks = [];
+    const recorder = new MediaRecorder(stream, {
+      mimeType,
+      videoBitsPerSecond,
+      audioBitsPerSecond: audioBps,
+    });
+
+    recorder.ondataavailable = (event) => {
+      if (event.data && event.data.size > 0) {
+        chunks.push(event.data);
+      }
+    };
+
+    const recordedBlobPromise = new Promise((resolve, reject) => {
+      recorder.onstop = () => {
+        const cleanMime = mimeType.split(";")[0] || "video/webm";
+        resolve(new Blob(chunks, { type: cleanMime }));
+      };
+      recorder.onerror = (event) => {
+        reject(event.error || new Error("Video compression failed."));
+      };
+    });
+
+    let rafId = null;
+    const drawFrame = () => {
+      if (video.paused || video.ended) {
+        return;
+      }
+      ctx.drawImage(video, 0, 0, width, height);
+      if (typeof onProgress === "function") {
+        const pct = Math.min(99, Math.round((video.currentTime / duration) * 100));
+        onProgress(pct);
+      }
+      rafId = requestAnimationFrame(drawFrame);
+    };
+
+    recorder.start(250);
+    await video.play();
+    drawFrame();
+
+    await new Promise((resolve) => {
+      video.onended = () => resolve();
+    });
+
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+    }
+    ctx.drawImage(video, 0, 0, width, height);
+    if (recorder.state !== "inactive") {
+      recorder.stop();
+    }
+
+    const blob = await recordedBlobPromise;
+    stream.getTracks().forEach((track) => track.stop());
+
+    if (!blob || !blob.size) {
+      return file;
+    }
+
+    // Keep original if compression made it larger and original fits within 10 MB.
+    if (blob.size >= file.size && file.size <= maxBytes) {
+      return file;
+    }
+
+    const ext = blob.type.includes("mp4") ? ".mp4" : ".webm";
+    const compressedName = file.name.replace(/\.[^.]+$/, "") + "-compressed" + ext;
+    return new File([blob], compressedName, {
+      type: blob.type || "video/webm",
+      lastModified: Date.now(),
+    });
+  } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(videoUrl);
+  }
+}
+
+async function prepareMedia(file, onProgress) {
+  if (isImageFileObj(file) && !isVideoFileObj(file)) {
     return compressImageForUpload(file);
   }
 
-  if (file.type.startsWith("video/")) {
-    return compressVideoForUpload(file);
+  if (isVideoFileObj(file)) {
+    return compressVideoForUpload(file, onProgress);
   }
 
   return file;
@@ -798,33 +1030,67 @@ async function prepareMedia(file) {
 
 async function addFiles(fileList) {
   const files = Array.from(fileList || []);
+  if (!files.length) {
+    return;
+  }
 
-  for (const file of files) {
-    const error = validateMediaFile(file);
+  let loaderShown = false;
 
-    if (error) {
-      showToast(error);
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const error = validateMediaFile(file);
 
-      continue;
+      if (error) {
+        showToast(error);
+        continue;
+      }
+
+      const isVideo = isVideoFileObj(file);
+      loaderShown = true;
+      showMediaLoader(
+        isVideo ? "Compressing video..." : "Preparing image...",
+        `${file.name} (${i + 1}/${files.length})`,
+        isVideo ? 5 : 40,
+      );
+
+      try {
+        const prepared = await prepareMedia(file, (pct) => {
+          updateMediaLoader(
+            `Compressing ${file.name}... ${pct}%`,
+            pct,
+          );
+        });
+
+        const limitMb = isVideo ? MAX_VIDEO_MB : MAX_IMAGE_MB;
+        if (prepared.size > limitMb * 1024 * 1024) {
+          showToast(
+            `${file.name} is ${formatBytes(prepared.size)} after compression. Maximum allowed is ${limitMb} MB.`,
+          );
+          continue;
+        }
+
+        if (isVideo && prepared !== file && prepared.size < file.size) {
+          showToast(
+            `Compressed ${formatBytes(file.size)} → ${formatBytes(prepared.size)}`,
+          );
+        }
+
+        selectedFiles.push({
+          id: crypto.randomUUID(),
+          originalFile: file,
+          file: prepared,
+          previewUrl: URL.createObjectURL(prepared),
+          comment: "",
+        });
+      } catch (error) {
+        console.error("PREPARE MEDIA ERROR:", error);
+        showToast(`Could not prepare ${file.name}`);
+      }
     }
-
-    try {
-      const prepared = await prepareMedia(file);
-
-      selectedFiles.push({
-        id: crypto.randomUUID(),
-
-        originalFile: file,
-
-        file: prepared,
-
-        previewUrl: URL.createObjectURL(prepared),
-          comment: ""
-      });
-    } catch (error) {
-      console.error("PREPARE MEDIA ERROR:", error);
-
-      showToast(`Could not prepare ${file.name}`);
+  } finally {
+    if (loaderShown) {
+      hideMediaLoader();
     }
   }
 
@@ -851,7 +1117,7 @@ function renderSelectedFiles() {
 
     card.className = "preview-item";
 
-    const isImage = item.file.type.startsWith("image/");
+    const isImage = isImageFileObj(item.file) && !isVideoFileObj(item.file);
 
     card.innerHTML = `
                 ${
@@ -980,6 +1246,11 @@ async function uploadSelectedFiles() {
   const button = document.getElementById("uploadSelectedBtn");
 
   button.disabled = true;
+  showMediaLoader(
+    "Uploading media...",
+    `Uploading 1/${selectedFiles.length}...`,
+    10,
+  );
 
   try {
     for (let i = 0; i < selectedFiles.length; i++) {
@@ -992,7 +1263,12 @@ async function uploadSelectedFiles() {
   "comment",
   item.comment || ""
 );
+      const pct = Math.round(((i + 0.5) / selectedFiles.length) * 100);
       button.textContent = `Uploading ${i + 1}/${selectedFiles.length}...`;
+      updateMediaLoader(
+        `Uploading ${item.file.name} (${i + 1}/${selectedFiles.length})...`,
+        pct,
+      );
 
       const response = await fetch(
         `${API_BASE}/construction-media/projects/${encodeURIComponent(selectedProject._id)}/media`,
@@ -1046,6 +1322,7 @@ async function uploadSelectedFiles() {
 
     showToast(error.message || "Upload failed.");
   } finally {
+    hideMediaLoader();
     button.disabled = false;
 
     button.textContent = "Upload";
