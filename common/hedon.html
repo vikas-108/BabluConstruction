@@ -274,6 +274,85 @@
         </section>
 
 
+        <!-- MAINTENANCE BREAK CONTROL -->
+
+        <section class="section maintenance-admin-section" aria-labelledby="maintenanceAdminTitle">
+
+            <div class="section-header">
+
+                <div class="section-title">
+                    <h2 id="maintenanceAdminTitle">
+                        Scheduled Maintenance Break
+                    </h2>
+                    <p>
+                        Notify users on all web &amp; mobile screens with a live countdown and maintenance window
+                    </p>
+                </div>
+
+                <div class="maint-header-controls">
+                    <span id="maintenanceStatusPill" class="maint-status-pill off">OFF</span>
+                    <label class="maint-switch" aria-label="Toggle maintenance break">
+                        <input type="checkbox" id="maintenanceToggle" />
+                        <span class="maint-slider"></span>
+                    </label>
+                </div>
+
+            </div>
+
+            <div class="maint-admin-body">
+                <div id="maintenanceCountdownBox" class="maint-countdown-box" hidden>
+                    <strong id="maintenanceCountdownLabel">Upcoming</strong>
+                    <span id="maintenanceCountdownValue">00h 00m 00s</span>
+                </div>
+
+                <form id="maintenanceForm" class="maint-form" hidden>
+                    <div class="maint-grid">
+                        <div class="maint-field">
+                            <label for="maintenanceStartInput">Start Date &amp; Time</label>
+                            <input type="datetime-local" id="maintenanceStartInput" required />
+                        </div>
+                        <div class="maint-field">
+                            <label for="maintenanceEndInput">End Date &amp; Time</label>
+                            <input type="datetime-local" id="maintenanceEndInput" required />
+                        </div>
+                    </div>
+
+                    <div class="maint-field">
+                        <label for="maintenanceTitleInput">Heading / Title</label>
+                        <input
+                            type="text"
+                            id="maintenanceTitleInput"
+                            maxlength="120"
+                            placeholder="Scheduled Maintenance Break"
+                        />
+                    </div>
+
+                    <div class="maint-field">
+                        <label for="maintenanceMessageInput">Professional Message to Users</label>
+                        <textarea
+                            id="maintenanceMessageInput"
+                            rows="3"
+                            maxlength="600"
+                            placeholder="We are performing a scheduled update to improve BuildSkil. Please save and close your work before maintenance begins. Thank you for your patience."
+                        ></textarea>
+                    </div>
+
+                    <div class="maint-form-actions">
+                        <button type="submit" id="saveMaintenanceBtn" class="maint-save-btn">
+                            Save &amp; Schedule Maintenance
+                        </button>
+                        <button type="button" id="disableMaintenanceBtn" class="maint-off-btn">
+                            Turn Off Now
+                        </button>
+                    </div>
+                </form>
+
+                <p id="maintenanceFeedback" class="maint-feedback" hidden></p>
+            </div>
+
+        </section>
+
+
         <!-- USER ACTIVITY GRAPH -->
 
         <section class="section user-analytics-section" aria-labelledby="userAnalyticsTitle">
@@ -436,6 +515,14 @@
 
                             <th>
                                 Created
+                            </th>
+
+                            <th>
+                                Status
+                            </th>
+
+                            <th>
+                                Actions
                             </th>
 
                         </tr>
@@ -765,6 +852,33 @@
 
 <script src="../dist/data/hedon.min.js"></script>
 <script src="../dist/js/pwa.min.js" defer></script>
+
+<!-- SUSPEND USER MODAL -->
+<div id="suspendUserModal" class="admin-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="suspendModalTitle">
+    <div class="admin-modal-card">
+        <div class="admin-modal-head">
+            <h3 id="suspendModalTitle">Suspend Account</h3>
+            <button type="button" id="suspendModalCloseBtn" class="admin-modal-close" aria-label="Close">&times;</button>
+        </div>
+        <p id="suspendModalUserText" class="admin-modal-sub">Provide a reason for suspending this account.</p>
+        <form id="suspendUserForm">
+            <label for="suspendReasonInput" class="admin-modal-label">Suspension Reason *</label>
+            <textarea
+                id="suspendReasonInput"
+                class="admin-modal-textarea"
+                rows="3"
+                maxlength="500"
+                placeholder="e.g., Policy violation, suspicious activity, fake listings..."
+                required
+            ></textarea>
+            <p id="suspendModalError" class="admin-modal-error" hidden></p>
+            <div class="admin-modal-actions">
+                <button type="button" id="suspendModalCancelBtn" class="admin-modal-cancel">Cancel</button>
+                <button type="submit" id="suspendModalSubmitBtn" class="admin-modal-submit">Suspend Account</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 </body>
 

@@ -9,6 +9,18 @@
   } else {
     // 3. Keep the user on the page and reveal the content smoothly
     document.documentElement.style.visibility = 'visible';
+
+    // 4. Load global maintenance notice & countdown on every protected screen
+    if (!window.__buildskilMaintenanceLoaded) {
+      var guardScript = document.currentScript || document.querySelector('script[src*="auth-guard.min.js"]');
+      var maintSrc = guardScript
+        ? guardScript.src.replace(/auth-guard\.min\.js.*$/, "maintenance.min.js")
+        : "/dist/js/maintenance.min.js";
+      var maintScript = document.createElement("script");
+      maintScript.src = maintSrc;
+      maintScript.defer = true;
+      document.head.appendChild(maintScript);
+    }
   }
 })();
 /*(function () {
