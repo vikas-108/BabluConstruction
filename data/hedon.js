@@ -227,6 +227,7 @@
             renderDashboard(data);
 
             showContent();
+            loadAdminMaintenance();
 
 
         } catch (error) {
@@ -737,7 +738,7 @@
 
             body.innerHTML = `
                 <tr class="empty-row">
-                    <td colspan="5">
+                    <td colspan="7">
                         No users found.
                     </td>
                 </tr>
@@ -748,8 +749,61 @@
 
 
         body.innerHTML =
-            users.map(user => `
+            users.map(user => {
+                const userId = String(user._id || user.id || "");
+                const status = String(user.accountStatus || "active").toLowerCase();
+                const displayName = user.name || user.username || user.phone || "-";
+                const statusLabel =
+                    status === "blocked"
+                        ? "Blocked"
+                        : status === "suspended"
+                        ? "Suspended"
+                        : "Active";
+                const reason =
+                    status === "blocked"
+                        ? user.blockedReason || ""
+                        : status === "suspended"
+                        ? user.suspendedReason || ""
+                        : "";
 
+                const actionButtons = [];
+                if (status === "active") {
+                    actionButtons.push(`
+                        <button type="button" class="user-act-btn suspend" data-action="suspend" data-user-id="${escapeHTML(userId)}" data-user-label="${escapeHTML(user.phone || displayName)}">
+                            Suspend
+                        </button>
+                    `);
+                    actionButtons.push(`
+                        <button type="button" class="user-act-btn block" data-action="block" data-user-id="${escapeHTML(userId)}" data-user-label="${escapeHTML(user.phone || displayName)}">
+                            Block
+                        </button>
+                    `);
+                } else if (status === "suspended") {
+                    actionButtons.push(`
+                        <button type="button" class="user-act-btn restore" data-action="restore" data-user-id="${escapeHTML(userId)}" data-user-label="${escapeHTML(user.phone || displayName)}">
+                            Unsuspend
+                        </button>
+                    `);
+                    actionButtons.push(`
+                        <button type="button" class="user-act-btn block" data-action="block" data-user-id="${escapeHTML(userId)}" data-user-label="${escapeHTML(user.phone || displayName)}">
+                            Block
+                        </button>
+                    `);
+                } else if (status === "blocked") {
+                    actionButtons.push(`
+                        <button type="button" class="user-act-btn restore" data-action="restore" data-user-id="${escapeHTML(userId)}" data-user-label="${escapeHTML(user.phone || displayName)}">
+                            Unblock
+                        </button>
+                    `);
+                }
+
+                actionButtons.push(`
+                    <button type="button" class="user-act-btn remove" data-action="remove" data-user-id="${escapeHTML(userId)}" data-user-label="${escapeHTML(user.phone || displayName)}">
+                        Remove
+                    </button>
+                `);
+
+                return `
                 <tr>
 
                     <td class="name-cell">
@@ -791,9 +845,26 @@
                         )}
                     </td>
 
-                </tr>
+                    <td>
+                        <span class="user-status-pill ${escapeHTML(status)}">
+                            ${escapeHTML(statusLabel)}
+                        </span>
+                        ${
+                            reason
+                                ? `<div class="user-status-reason">${escapeHTML(reason)}</div>`
+                                : ""
+                        }
+                    </td>
 
-            `).join("");
+                    <td>
+                        <div class="user-actions-cell">
+                            ${actionButtons.join("")}
+                        </div>
+                    </td>
+
+                </tr>
+            `;
+            }).join("");
     }
 
     //function rendeer account 
@@ -1922,3 +1993,441 @@ async function replyToIssue(issueId) {
 
     loadAdminDashboard();
    loadIssues();
+
+
+/* =====================================================
+   SCHEDULED MAINTENANCE BREAK CONTROLS
+====================================================== */
+
+const maintenanceToggle = document.getElementById("maintenanceToggle");
+const maintenanceForm = document.getElementById("maintenanceForm");
+const maintenanceStartInput = document.getElementById("maintenanceStartInput");
+const maintenanceEndInput = document.getElementById("maintenanceEndInput");
+const maintenanceTitleInput = document.getElementById("maintenanceTitleInput");
+const maintenanceMessageInput = document.getElementById("maintenanceMessageInput");
+const maintenanceStatusPill = document.getElementById("maintenanceStatusPill");
+const maintenanceCountdownBox = document.getElementById("maintenanceCountdownBox");
+const maintenanceCountdownLabel = document.getElementById("maintenanceCountdownLabel");
+const maintenanceCountdownValue = document.getElementById("maintenanceCountdownValue");
+const maintenanceFeedback = document.getElementById("maintenanceFeedback");
+const saveMaintenanceBtn = document.getElementById("saveMaintenanceBtn");
+const disableMaintenanceBtn = document.getElementById("disableMaintenanceBtn");
+
+let adminMaintState = null;
+let adminMaintTimer = null;
+
+function toDateTimeLocalValue(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const pad = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function formatMaintDuration(totalSec) {
+    const sec = Math.max(0, Math.floor(totalSec));
+    const days = Math.floor(sec / 86400);
+    const hrs = Math.floor((sec % 86400) / 3600);
+    const mins = Math.floor((sec % 3600) / 60);
+    const rem = sec % 60;
+    const pad = n => String(n).padStart(2, "0");
+    return days > 0
+        ? `${days}d ${pad(hrs)}h ${pad(mins)}m ${pad(rem)}s`
+        : `${pad(hrs)}h ${pad(mins)}m ${pad(rem)}s`;
+}
+
+function showMaintFeedback(text, kind) {
+    if (!maintenanceFeedback) return;
+    maintenanceFeedback.textContent = text;
+    maintenanceFeedback.className = `maint-feedback ${kind || "success"}`;
+    maintenanceFeedback.hidden = false;
+}
+
+function hideMaintFeedback() {
+    if (!maintenanceFeedback) return;
+    maintenanceFeedback.hidden = true;
+}
+
+function updateAdminMaintCountdown() {
+    if (!adminMaintState || !adminMaintState.enabled || !maintenanceCountdownBox) {
+        if (maintenanceCountdownBox) maintenanceCountdownBox.hidden = true;
+        return;
+    }
+
+    const now = Date.now();
+    const startMs = adminMaintState.startTime ? new Date(adminMaintState.startTime).getTime() : null;
+    const endMs = adminMaintState.endTime ? new Date(adminMaintState.endTime).getTime() : null;
+
+    if (startMs && now < startMs) {
+        maintenanceStatusPill.className = "maint-status-pill upcoming";
+        maintenanceStatusPill.textContent = "UPCOMING";
+        maintenanceCountdownBox.className = "maint-countdown-box";
+        maintenanceCountdownBox.hidden = false;
+        maintenanceCountdownLabel.textContent = "Maintenance starts in";
+        maintenanceCountdownValue.textContent = formatMaintDuration((startMs - now) / 1000);
+    } else if (startMs && endMs && now >= startMs && now < endMs) {
+        maintenanceStatusPill.className = "maint-status-pill active";
+        maintenanceStatusPill.textContent = "ACTIVE NOW";
+        maintenanceCountdownBox.className = "maint-countdown-box active";
+        maintenanceCountdownBox.hidden = false;
+        maintenanceCountdownLabel.textContent = "Maintenance ends in";
+        maintenanceCountdownValue.textContent = formatMaintDuration((endMs - now) / 1000);
+    } else if (endMs && now >= endMs) {
+        maintenanceStatusPill.className = "maint-status-pill ended";
+        maintenanceStatusPill.textContent = "ENDED";
+        maintenanceCountdownBox.hidden = true;
+    } else {
+        maintenanceCountdownBox.hidden = true;
+    }
+}
+
+function renderAdminMaintenance(maint) {
+    adminMaintState = maint || null;
+    const enabled = Boolean(maint?.enabled);
+    const state = maint?.state || "off";
+
+    if (maintenanceToggle) maintenanceToggle.checked = enabled;
+    if (maintenanceForm) maintenanceForm.hidden = !enabled;
+    if (maintenanceStatusPill) {
+        maintenanceStatusPill.className = `maint-status-pill ${state}`;
+        maintenanceStatusPill.textContent =
+            state === "active"
+                ? "ACTIVE NOW"
+                : state === "upcoming"
+                ? "UPCOMING"
+                : state === "ended"
+                ? "ENDED"
+                : "OFF";
+    }
+
+    if (maintenanceStartInput && maint?.startTime) {
+        maintenanceStartInput.value = toDateTimeLocalValue(maint.startTime);
+    } else if (maintenanceStartInput && !maintenanceStartInput.value) {
+        const soon = new Date(Date.now() + 30 * 60 * 1000);
+        maintenanceStartInput.value = toDateTimeLocalValue(soon.toISOString());
+    }
+
+    if (maintenanceEndInput && maint?.endTime) {
+        maintenanceEndInput.value = toDateTimeLocalValue(maint.endTime);
+    } else if (maintenanceEndInput && !maintenanceEndInput.value) {
+        const later = new Date(Date.now() + 90 * 60 * 1000);
+        maintenanceEndInput.value = toDateTimeLocalValue(later.toISOString());
+    }
+
+    if (maintenanceTitleInput) {
+        maintenanceTitleInput.value = maint?.title || "Scheduled Maintenance Break";
+    }
+    if (maintenanceMessageInput) {
+        maintenanceMessageInput.value =
+            maint?.message ||
+            "We are performing a scheduled update to improve BuildSkil. Please save and close your work before maintenance begins. Thank you for your patience.";
+    }
+
+    if (adminMaintTimer) clearInterval(adminMaintTimer);
+    updateAdminMaintCountdown();
+    if (enabled) {
+        adminMaintTimer = setInterval(updateAdminMaintCountdown, 1000);
+    }
+}
+
+async function loadAdminMaintenance() {
+    const token = getToken();
+    const dobToken = getAdminDobToken();
+    if (!token || !dobToken) return;
+
+    try {
+        const res = await fetch(`${API_BASE}/admin/maintenance`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+                "x-admin-dob-token": dobToken,
+            },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data?.maintenance) {
+            renderAdminMaintenance(data.maintenance);
+        }
+    } catch (err) {
+        console.error("LOAD MAINTENANCE ERROR:", err);
+    }
+}
+
+async function saveAdminMaintenance(payload) {
+    const token = getToken();
+    const dobToken = getAdminDobToken();
+    if (!token || !dobToken) {
+        showMaintFeedback("Admin verification expired. Please re-verify from Account.", "error");
+        return;
+    }
+
+    if (saveMaintenanceBtn) saveMaintenanceBtn.disabled = true;
+    hideMaintFeedback();
+
+    try {
+        const res = await fetch(`${API_BASE}/admin/maintenance`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+                "x-admin-dob-token": dobToken,
+            },
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            showMaintFeedback(data?.message || "Failed to save maintenance settings.", "error");
+            return;
+        }
+        renderAdminMaintenance(data.maintenance);
+        showMaintFeedback(data?.message || "Maintenance settings saved.", "success");
+    } catch (err) {
+        console.error("SAVE MAINTENANCE ERROR:", err);
+        showMaintFeedback("Unable to connect to server.", "error");
+    } finally {
+        if (saveMaintenanceBtn) saveMaintenanceBtn.disabled = false;
+    }
+}
+
+maintenanceToggle?.addEventListener("change", () => {
+    hideMaintFeedback();
+    if (maintenanceToggle.checked) {
+        if (maintenanceForm) maintenanceForm.hidden = false;
+        if (!maintenanceStartInput.value) {
+            maintenanceStartInput.value = toDateTimeLocalValue(
+                new Date(Date.now() + 30 * 60 * 1000).toISOString()
+            );
+        }
+        if (!maintenanceEndInput.value) {
+            maintenanceEndInput.value = toDateTimeLocalValue(
+                new Date(Date.now() + 90 * 60 * 1000).toISOString()
+            );
+        }
+    } else {
+        if (maintenanceForm) maintenanceForm.hidden = true;
+        saveAdminMaintenance({
+            enabled: false,
+            title: maintenanceTitleInput?.value?.trim(),
+            message: maintenanceMessageInput?.value?.trim(),
+        });
+    }
+});
+
+maintenanceForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const startVal = maintenanceStartInput?.value;
+    const endVal = maintenanceEndInput?.value;
+    if (!startVal || !endVal) {
+        showMaintFeedback("Please select both start and end date/time.", "error");
+        return;
+    }
+    const startDate = new Date(startVal);
+    const endDate = new Date(endVal);
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+        showMaintFeedback("Invalid date or time selected.", "error");
+        return;
+    }
+    if (endDate.getTime() <= startDate.getTime()) {
+        showMaintFeedback("End time must be after start time.", "error");
+        return;
+    }
+
+    saveAdminMaintenance({
+        enabled: true,
+        startTime: startDate.toISOString(),
+        endTime: endDate.toISOString(),
+        title: maintenanceTitleInput?.value?.trim(),
+        message: maintenanceMessageInput?.value?.trim(),
+    });
+});
+
+disableMaintenanceBtn?.addEventListener("click", () => {
+    if (maintenanceToggle) maintenanceToggle.checked = false;
+    if (maintenanceForm) maintenanceForm.hidden = true;
+    saveAdminMaintenance({
+        enabled: false,
+        title: maintenanceTitleInput?.value?.trim(),
+        message: maintenanceMessageInput?.value?.trim(),
+    });
+});
+
+
+/* =====================================================
+   ADMIN USER ACTIONS: SUSPEND / BLOCK / RESTORE / REMOVE
+====================================================== */
+
+const usersTableBody = document.getElementById("usersTable");
+const suspendUserModal = document.getElementById("suspendUserModal");
+const suspendUserForm = document.getElementById("suspendUserForm");
+const suspendReasonInput = document.getElementById("suspendReasonInput");
+const suspendModalUserText = document.getElementById("suspendModalUserText");
+const suspendModalError = document.getElementById("suspendModalError");
+const suspendModalSubmitBtn = document.getElementById("suspendModalSubmitBtn");
+const suspendModalCloseBtn = document.getElementById("suspendModalCloseBtn");
+const suspendModalCancelBtn = document.getElementById("suspendModalCancelBtn");
+
+let pendingSuspendUserId = null;
+
+function openSuspendModal(userId, userLabel) {
+    pendingSuspendUserId = userId;
+    if (suspendModalUserText) {
+        suspendModalUserText.textContent = `Provide a reason for suspending ${userLabel || "this account"}. Active login sessions will be signed out immediately.`;
+    }
+    if (suspendReasonInput) suspendReasonInput.value = "";
+    if (suspendModalError) suspendModalError.hidden = true;
+    if (suspendUserModal) suspendUserModal.hidden = false;
+    setTimeout(() => suspendReasonInput?.focus(), 40);
+}
+
+function closeSuspendModal() {
+    pendingSuspendUserId = null;
+    if (suspendUserModal) suspendUserModal.hidden = true;
+    if (suspendModalError) suspendModalError.hidden = true;
+}
+
+suspendModalCloseBtn?.addEventListener("click", closeSuspendModal);
+suspendModalCancelBtn?.addEventListener("click", closeSuspendModal);
+suspendUserModal?.addEventListener("click", (e) => {
+    if (e.target === suspendUserModal) closeSuspendModal();
+});
+
+async function adminUserRequest(path, method, body) {
+    const token = getToken();
+    const dobToken = getAdminDobToken();
+
+    if (!token || !dobToken) {
+        alert("Admin verification expired. Please verify DOB again from Account.");
+        return null;
+    }
+
+    const res = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+            "x-admin-dob-token": dobToken,
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data?.message || "Action failed.");
+    }
+    return data;
+}
+
+suspendUserForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!pendingSuspendUserId) return;
+
+    const reason = String(suspendReasonInput?.value || "").trim();
+    if (!reason) {
+        if (suspendModalError) {
+            suspendModalError.textContent = "Please enter a suspension reason.";
+            suspendModalError.hidden = false;
+        }
+        return;
+    }
+
+    if (suspendModalSubmitBtn) {
+        suspendModalSubmitBtn.disabled = true;
+        suspendModalSubmitBtn.textContent = "Suspending...";
+    }
+
+    try {
+        await adminUserRequest(
+            `/admin/users/${encodeURIComponent(pendingSuspendUserId)}/suspend`,
+            "PATCH",
+            { reason }
+        );
+        closeSuspendModal();
+        await loadAdminDashboard();
+    } catch (error) {
+        if (suspendModalError) {
+            suspendModalError.textContent = error.message || "Could not suspend user.";
+            suspendModalError.hidden = false;
+        }
+    } finally {
+        if (suspendModalSubmitBtn) {
+            suspendModalSubmitBtn.disabled = false;
+            suspendModalSubmitBtn.textContent = "Suspend Account";
+        }
+    }
+});
+
+usersTableBody?.addEventListener("click", async (event) => {
+    const btn = event.target.closest(".user-act-btn");
+    if (!btn) return;
+
+    const action = btn.dataset.action;
+    const userId = btn.dataset.userId;
+    const userLabel = btn.dataset.userLabel || "this user";
+    if (!action || !userId) return;
+
+    if (action === "suspend") {
+        openSuspendModal(userId, userLabel);
+        return;
+    }
+
+    if (action === "block") {
+        const reasonInput = window.prompt(
+            `Block ${userLabel}? Enter optional reason:`,
+            "Blocked by admin"
+        );
+        if (reasonInput === null) return;
+
+        btn.disabled = true;
+        try {
+            await adminUserRequest(
+                `/admin/users/${encodeURIComponent(userId)}/block`,
+                "PATCH",
+                { reason: reasonInput.trim() || "Blocked by admin" }
+            );
+            await loadAdminDashboard();
+        } catch (error) {
+            alert(error.message || "Could not block user.");
+            btn.disabled = false;
+        }
+        return;
+    }
+
+    if (action === "restore") {
+        if (!window.confirm(`Restore ${userLabel} to active status?`)) return;
+
+        btn.disabled = true;
+        try {
+            await adminUserRequest(
+                `/admin/users/${encodeURIComponent(userId)}/restore`,
+                "PATCH"
+            );
+            await loadAdminDashboard();
+        } catch (error) {
+            alert(error.message || "Could not restore user.");
+            btn.disabled = false;
+        }
+        return;
+    }
+
+    if (action === "remove") {
+        if (
+            !window.confirm(
+                `PERMANENTLY remove ${userLabel}? This will delete their login, account, profile, projects, and active sessions.`
+            )
+        ) {
+            return;
+        }
+
+        btn.disabled = true;
+        try {
+            await adminUserRequest(
+                `/admin/users/${encodeURIComponent(userId)}`,
+                "DELETE"
+            );
+            await loadAdminDashboard();
+        } catch (error) {
+            alert(error.message || "Could not remove user.");
+            btn.disabled = false;
+        }
+    }
+});
