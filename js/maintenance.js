@@ -5,13 +5,11 @@
   window.__buildskilMaintenanceLoaded = true;
 
   var API_URL = "https://api.buildskil.com/api/maintenance/status";
-  var POLL_MS = 30000;
 
   var currentData = null;
   var serverOffsetMs = 0;
   var bannerDismissed = false;
   var countdownTimer = null;
-  var pollTimer = null;
   var styleInjected = false;
   var isChecking = false;
   var lastState = "off";
@@ -355,16 +353,12 @@
   }
 
   function init() {
+    // Check once on page load only — no continuous background polling.
+    // While upcoming/active, local countdown runs without calling the API
+    // and re-checks once when the scheduled window ends.
     checkStatus();
-    if (!pollTimer) {
-      pollTimer = setInterval(function () {
-        if (!document.hidden) {
-          checkStatus();
-        }
-      }, POLL_MS);
-    }
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) {
+      if (!document.hidden && (lastState === "upcoming" || lastState === "active")) {
         checkStatus();
       }
     });
