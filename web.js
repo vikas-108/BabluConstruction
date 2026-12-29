@@ -883,6 +883,12 @@ function prevPage() {
 const originalFetch = window.fetch;
 
 window.fetch = async (...args) => {
+    const reqUrl =
+        typeof args[0] === "string" ? args[0] : (args[0] && args[0].url) || "";
+    if (reqUrl.indexOf("/api/maintenance/status") !== -1) {
+        return originalFetch(...args);
+    }
+
     if (activeRequests++ === 0) {
         showLoader();
     }
@@ -890,7 +896,8 @@ window.fetch = async (...args) => {
     try {
         return await originalFetch(...args);
     } finally {
-        if (--activeRequests === 0) {
+        activeRequests = Math.max(0, activeRequests - 1);
+        if (activeRequests === 0) {
             hideLoader();
         }
     }

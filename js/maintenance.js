@@ -11,7 +11,10 @@
   var serverOffsetMs = 0;
   var bannerDismissed = false;
   var countdownTimer = null;
+  var pollTimer = null;
   var styleInjected = false;
+  var isChecking = false;
+  var lastState = "off";
 
   var path = String(window.location.pathname || "").toLowerCase();
   var isBypassPage =
@@ -263,19 +266,63 @@
     }
   }
 
-  function startCountdownLoop() {
-    if (countdownTimer) clearInterval(countdownTimer);
-    countdownTimer = setInterval(function () {
-      var info = computeLocalState();
-      renderUI();
-      if (info.state === "ended") {
-        checkStatus();
+  function stopCountdownLoop() {
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
+  }
+
+  function syncCountdownLoop() {
+    var info = computeLocalState();
+    if (info.state === "upcoming" || info.state === "active") {
+      if (!countdownTimer) {
+        countdownTimer = setInterval(function () {
+          var current = computeLocalState();
+          renderUI();
+          if (current.state === "ended" && lastState !== "ended") {
+            lastState = "ended";
+            stopCountdownLoop();
+            checkStatus();
+          } else if (current.state !== lastState) {
+            lastState = current.state;
+            if (current.state === "off") {
+              stopCountdownLoop();
+            }
+          }
+        }, 1000);
       }
-    }, 1000);
+    } else {
+      stopCountdownLoop();
+    }
   }
 
   function checkStatus() {
-    fetch(API_URL, { cache: "no-store" })
+    if (isChecking) return;
+    isChecking = true;
+
+    var retryBtn = document.getElementById("bsMaintRetryBtn");
+    if (retryBtn) {
+      retryBtn.disabled = true;
+      retryBtn.textContent = "Checking...";
+    }
+
+    var controller =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timeoutId = controller
+      ? setTimeout(function () {
+          controller.abort();
+        }, 10000)
+      : null;
+
+    var fetchOpts = { cache: "no-store" };
+    if (controller) fetchOpts.signal = controller.signal;
+
+    var request = window.__buildskilNativeFetch
+      ? window.__buildskilNativeFetch(API_URL, fetchOpts)
+      : window.fetch(API_URL, fetchOpts);
+
+    request
       .then(function (res) {
         return res.ok ? res.json() : null;
       })
@@ -288,17 +335,39 @@
             serverOffsetMs = serverMs - Date.now();
           }
         }
+        var nextState = computeLocalState().state;
+        lastState = nextState;
         renderUI();
+        syncCountdownLoop();
       })
       .catch(function () {
         // Never block app if status check fails offline
+      })
+      .then(function () {
+        if (timeoutId) clearTimeout(timeoutId);
+        isChecking = false;
+        var btn = document.getElementById("bsMaintRetryBtn");
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Check Status Again";
+        }
       });
   }
 
   function init() {
     checkStatus();
-    startCountdownLoop();
-    setInterval(checkStatus, POLL_MS);
+    if (!pollTimer) {
+      pollTimer = setInterval(function () {
+        if (!document.hidden) {
+          checkStatus();
+        }
+      }, POLL_MS);
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) {
+        checkStatus();
+      }
+    });
   }
 
   if (document.readyState === "loading") {

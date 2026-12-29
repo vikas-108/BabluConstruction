@@ -1,4 +1,9 @@
 (function () {
+  // Capture native fetch before page scripts wrap window.fetch with loaders
+  if (!window.__buildskilNativeFetch && typeof window.fetch === "function") {
+    window.__buildskilNativeFetch = window.fetch.bind(window);
+  }
+
   // 1. Check if both your auth token and user object exist in localStorage
   const token = localStorage.getItem("cb_token");
   const user = localStorage.getItem("cb_login_user"); 
